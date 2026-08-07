@@ -133,33 +133,12 @@ code {
   color: var(--ink);
 }
 
-.brand-mark {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: end;
-  gap: 0.18rem;
-  padding: 0.35rem;
-  border: 1px solid var(--gold-deep);
-  background: #17150f;
-}
-
-.brand-mark i {
+.brand-icon {
   display: block;
-  background: var(--gold);
-}
-
-.brand-mark i:nth-child(1) {
-  height: 42%;
-}
-
-.brand-mark i:nth-child(2) {
-  height: 100%;
-}
-
-.brand-mark i:nth-child(3) {
-  height: 68%;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
+  object-fit: contain;
 }
 
 .brand-copy {
@@ -951,9 +930,10 @@ h3 {
   gap: 2rem;
 }
 
-.footer-brand .brand-mark {
-  width: 1.7rem;
-  height: 1.7rem;
+.footer-brand .brand-icon {
+  width: 2rem;
+  height: 2rem;
+  flex-basis: 2rem;
 }
 
 .site-footer p {

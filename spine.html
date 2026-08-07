@@ -3,9 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
     <title>ByteCore Deterministic Governance Spine — ByteCore Media</title>
     <meta name="description" content="Preserved architecture explainer for the ByteCore Deterministic Governance Spine, with the public Governed Gateway evaluator as the bounded proof surface.">
     <link rel="canonical" href="https://bytecoremedia.com/spine.html">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/icon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ByteCore Media LLC">
+    <meta property="og:title" content="ByteCore Deterministic Governance Spine">
+    <meta property="og:description" content="Preserved architecture explainer for the ByteCore Deterministic Governance Spine, with the public Governed Gateway evaluator as the bounded proof surface.">
+    <meta property="og:url" content="https://bytecoremedia.com/spine.html">
+    <meta property="og:image" content="https://bytecoremedia.com/assets/brand/bytecore-social-card.png">
+    <meta property="og:image:width" content="1731">
+    <meta property="og:image:height" content="909">
+    <meta property="og:image:alt" content="ByteCore Media deterministic admission control for AI decisions and agent actions.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ByteCore Deterministic Governance Spine">
+    <meta name="twitter:description" content="Preserved architecture explainer for the ByteCore Deterministic Governance Spine, with the public Governed Gateway evaluator as the bounded proof surface.">
+    <meta name="twitter:image" content="https://bytecoremedia.com/assets/brand/bytecore-social-card.png">
+    <meta name="twitter:image:alt" content="ByteCore Media deterministic admission control for AI decisions and agent actions.">
 
     <style>
         :root {
@@ -112,18 +131,12 @@
             gap: 12px;
         }
 
-        .brand-mark {
-            width: 34px;
-            height: 34px;
-            border-radius: 14px;
-            background:
-                radial-gradient(circle at 30% 0%, rgba(251,191,36,0.9), transparent 55%),
-                radial-gradient(circle at 80% 100%, rgba(59,130,246,0.6), transparent 55%),
-                #020617;
-            border: 1px solid rgba(248,250,252,0.15);
-            box-shadow:
-                0 0 0 1px rgba(15,23,42,0.9),
-                0 14px 35px rgba(15,23,42,0.9);
+        .brand-icon {
+            display: block;
+            width: 40px;
+            height: 40px;
+            flex: 0 0 40px;
+            object-fit: contain;
         }
 
         .brand-text-main {
@@ -524,7 +537,7 @@
     <div class="shell">
         <div class="top-row">
             <div class="brand-block">
-                <div class="brand-mark"></div>
+                <img class="brand-icon" src="assets/brand/icon-192.png" alt="">
                 <div>
                     <div class="brand-text-main">ByteCore Media</div>
                     <div class="brand-text-sub">Deterministic Governance for Enterprise AI</div>

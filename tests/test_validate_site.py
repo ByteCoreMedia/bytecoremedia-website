@@ -46,6 +46,60 @@ class SiteValidatorTests(unittest.TestCase):
             path.write_bytes(path.read_bytes() + b"\n")
             self.assert_failure(root, "SHA-256 differs from accepted bundle")
 
+    def test_brand_asset_tampering_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "assets" / "brand" / "icon-192.png"
+            path.write_bytes(path.read_bytes() + b"\x00")
+            self.assert_failure(root, "SHA-256 differs from the approved brand asset")
+
+    def test_missing_canonical_icon_and_wrong_derivative_size_are_rejected(self) -> None:
+        with self.site_copy() as root:
+            (root / "assets" / "brand" / "bytecore-icon.png").unlink()
+            self.assert_failure(root, "missing required file assets/brand/bytecore-icon.png")
+        with self.site_copy() as root:
+            derivative = root / "assets" / "brand" / "icon-192.png"
+            derivative.write_bytes((root / "assets" / "brand" / "icon-32.png").read_bytes())
+            self.assert_failure(root, "must remain 192x192")
+
+    def test_social_card_and_social_metadata_are_rejected_when_drifted(self) -> None:
+        with self.site_copy() as root:
+            card = root / "assets" / "brand" / "bytecore-social-card.png"
+            card.write_bytes(card.read_bytes() + b"\x00")
+            self.assert_failure(root, "SHA-256 differs from the approved social card")
+        with self.site_copy() as root:
+            homepage = root / "index.html"
+            text = homepage.read_text(encoding="utf-8")
+            homepage.write_text(
+                text.replace('content="https://bytecoremedia.com/assets/brand/bytecore-social-card.png"', 'content="https://example.invalid/social.png"', 1),
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "og:image must reference the approved social card")
+
+    def test_missing_favicon_or_obsolete_placeholder_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            (root / "favicon.ico").unlink()
+            self.assert_failure(root, "missing required file favicon.ico")
+        with self.site_copy() as root:
+            stylesheet = root / "assets" / "site.css"
+            stylesheet.write_text(
+                stylesheet.read_text(encoding="utf-8") + "\n.brand-mark { display: block; }\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "obsolete CSS placeholder mark is prohibited")
+
+    def test_web_manifest_brand_drift_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "site.webmanifest"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace("icon-512.png", "unapproved-icon.png"),
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "icon inventory differs from the approved brand assets")
+
     def test_noncanonical_scenario_json_is_rejected(self) -> None:
         with self.site_copy() as root:
             path = root / "demo" / "data" / "scenarios.json"

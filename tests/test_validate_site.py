@@ -1,0 +1,210 @@
+"""Mutation tests for the fail-closed static-site validator."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+
+from scripts.validate_site import validate_site
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+
+class SiteValidatorTests(unittest.TestCase):
+    @contextmanager
+    def site_copy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "site"
+            shutil.copytree(
+                REPOSITORY_ROOT,
+                target,
+                ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"),
+            )
+            yield target
+
+    def assert_failure(self, root: Path, expected_fragment: str) -> None:
+        errors = validate_site(root)
+        self.assertTrue(errors, "mutated site unexpectedly validated")
+        rendered = "\n".join(errors)
+        self.assertIn(expected_fragment, rendered)
+
+    def test_current_site_is_the_valid_baseline(self) -> None:
+        self.assertEqual(validate_site(REPOSITORY_ROOT), [])
+
+    def test_cname_byte_change_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            (root / "CNAME").write_bytes(b"bytecoremedia.com\n")
+            self.assert_failure(root, "CNAME: bytes must remain exactly")
+
+    def test_demo_byte_tampering_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "demo" / "assets" / "site.css"
+            path.write_bytes(path.read_bytes() + b"\n")
+            self.assert_failure(root, "SHA-256 differs from accepted bundle")
+
+    def test_noncanonical_scenario_json_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "demo" / "data" / "scenarios.json"
+            path.write_bytes(path.read_bytes() + b"\n")
+            self.assert_failure(root, "must use exact canonical JSON bytes")
+
+    def test_duplicate_html_id_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "index.html"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace('id="authority"', 'id="hero-title"', 1),
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "contains duplicate HTML IDs")
+
+    def test_broken_internal_link_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "index.html"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace('/spine.html', '/missing-spine.html', 1),
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "target does not exist")
+
+    def test_homepage_outcome_drift_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "index.html"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace('data-disposition="REVIEW"', 'data-disposition="ALLOW"', 1),
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "differs from canonical identity")
+
+    def test_network_and_dynamic_outcome_logic_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "demo" / "assets" / "demo.js"
+            path.write_text(
+                path.read_text(encoding="utf-8")
+                + "\nfetch('https://example.invalid'); const shadow = 'ALLOW';\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            errors = "\n".join(validate_site(root))
+            self.assertIn("fetch is limited", errors)
+            self.assertIn("second outcome matrix", errors)
+
+    def test_sensitive_public_field_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "README.md"
+            path.write_text(
+                path.read_text(encoding="utf-8")
+                + "\nraw_"
+                + "candidate_content: prohibited\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "contains prohibited prompt, provider, reasoning, or candidate material")
+
+    def test_unknown_file_and_secret_are_rejected_across_the_workspace(self) -> None:
+        with self.site_copy() as root:
+            token = ("ghp" + "_" + ("A" * 24)).encode("ascii")
+            (root / "leak.env").write_bytes(token)
+            errors = "\n".join(validate_site(root))
+            self.assertIn("unexpected file outside the closed public-site inventory", errors)
+            self.assertIn("contains secret-like material", errors)
+
+    def test_network_capable_html_surfaces_are_rejected(self) -> None:
+        mutations = {
+            "base": ("<head>", '<head>\n  <base href="/demo/">'),
+            "meta-refresh": (
+                "<head>",
+                '<head>\n  <meta http-equiv="refresh" content="0;url=https://example.invalid/">',
+            ),
+            "inline-style": (
+                '<main id="main-content"',
+                '<main style="background-image:url(https://example.invalid/a.png)" id="main-content"',
+            ),
+            "ping": (
+                'href="/demo/"',
+                'href="/demo/" ping="https://example.invalid/audit"',
+            ),
+        }
+        for name, (before, after) in mutations.items():
+            with self.subTest(name=name), self.site_copy() as root:
+                path = root / "index.html"
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(before, text)
+                path.write_text(
+                    text.replace(before, after, 1),
+                    encoding="utf-8",
+                    newline="\n",
+                )
+                self.assert_failure(root, "network-capable HTML surfaces are prohibited")
+
+    def test_computed_network_access_cannot_bypass_javascript_identity(self) -> None:
+        with self.site_copy() as root:
+            path = root / "demo" / "assets" / "demo.js"
+            path.write_text(
+                path.read_text(encoding="utf-8")
+                + '\nwindow["fetch"]("https://example.invalid/");\n',
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "exact approved path and byte identity")
+
+    def test_backend_artifact_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            (root / "server.py").write_text("pass\n", encoding="utf-8", newline="\n")
+            self.assert_failure(root, "only the standard-library validator and its tests may be Python")
+
+    def test_unpinned_workflow_action_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / ".github" / "workflows" / "validate.yml"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace(
+                    "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+                    "actions/checkout@v6",
+                ),
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "approved immutable action pins")
+
+    def test_any_workflow_behavior_drift_is_rejected(self) -> None:
+        mutations = {
+            "extra-step": (
+                "      - name: Validate public site\n        run: python -B scripts/validate_site.py",
+                "      - name: Validate public site\n        run: python -B scripts/validate_site.py\n"
+                "      - name: Unapproved behavior\n        run: python -c \"print('extra')\"",
+            ),
+            "comment-shadow": (
+                'python-version: ["3.11", "3.14"]',
+                'python-version: ["3.12"] # python-version: ["3.11", "3.14"]',
+            ),
+            "failure-mask": (
+                "run: python -B scripts/validate_site.py",
+                "run: python -B scripts/validate_site.py || true",
+            ),
+            "permission-escalation": ("contents: read", "contents: write"),
+        }
+        for name, (before, after) in mutations.items():
+            with self.subTest(name=name), self.site_copy() as root:
+                path = root / ".github" / "workflows" / "validate.yml"
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(before, text)
+                path.write_text(
+                    text.replace(before, after, 1),
+                    encoding="utf-8",
+                    newline="\n",
+                )
+                self.assert_failure(root, "exact approved byte identity")
+
+
+if __name__ == "__main__":
+    unittest.main()

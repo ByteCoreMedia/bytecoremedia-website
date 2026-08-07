@@ -164,6 +164,17 @@ class SiteValidatorTests(unittest.TestCase):
             )
             self.assert_failure(root, "contains prohibited prompt, provider, reasoning, or candidate material")
 
+    def test_obsolete_contact_email_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "index.html"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace("kirkjuetten@bytecoremedia.com", "kirk@bytecoremedia.com", 1),
+                encoding="utf-8",
+                newline="\n",
+            )
+            self.assert_failure(root, "obsolete contact email is prohibited")
+
     def test_unknown_file_and_secret_are_rejected_across_the_workspace(self) -> None:
         with self.site_copy() as root:
             token = ("ghp" + "_" + ("A" * 24)).encode("ascii")

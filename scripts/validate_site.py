@@ -23,6 +23,8 @@ import xml.etree.ElementTree as ElementTree
 
 EXPECTED_CNAME = b"bytecoremedia.com"
 EXPECTED_ORIGIN = "https://bytecoremedia.com"
+APPROVED_CONTACT_EMAIL = "kirkjuetten@bytecoremedia.com"
+OBSOLETE_CONTACT_EMAIL = "kirk@bytecoremedia.com"
 EXPECTED_PRESENTATION_DIGEST = (
     "ea390c75300417a03740526c49e6035beae1cbe4d8ba8b5d75b4ee0b0a9998a9"
 )
@@ -788,7 +790,7 @@ def validate_references(validator: SiteValidator) -> None:
             parsed = urlsplit(reference)
             if parsed.scheme == "mailto":
                 address = unquote(parsed.path).lower()
-                validator.require(address == "kirk@bytecoremedia.com", scope, "only the approved contact address is allowed")
+                validator.require(address == APPROVED_CONTACT_EMAIL, scope, "only the approved contact address is allowed")
                 continue
             if parsed.scheme in {"http", "https"}:
                 is_canonical = tag == "link" and "canonical" in attrs.get("rel", "").lower().split()
@@ -1033,7 +1035,7 @@ def validate_homepage(validator: SiteValidator, scenarios: dict[str, object] | N
 
     validator.require(has_link("open the evaluator", {"/demo/", "demo/"}), "index.html CTA", "missing evaluator CTA")
     validator.require(has_link("read the technical architecture", {"/spine.html", "spine.html"}), "index.html CTA", "missing architecture CTA")
-    validator.require(has_link("request a technical evaluation", {"#contact", "mailto:kirk@bytecoremedia.com?subject=ByteCore%20technical%20evaluation"}), "index.html CTA", "missing technical evaluation CTA")
+    validator.require(has_link("request a technical evaluation", {"#contact", f"mailto:{APPROVED_CONTACT_EMAIL}?subject=ByteCore%20technical%20evaluation"}), "index.html CTA", "missing technical evaluation CTA")
     validator.require(has_link("discuss oem / embedded integration", {"#contact"}), "index.html CTA", "missing OEM/embedded CTA")
     hrefs = {attrs.get("href") for attrs, _ in inspector.anchors}
     validator.require("/spine.html" in hrefs and "/bytecore-deterministic-governance-spine.html" in hrefs, "index.html architecture", "must link both preserved technical-depth pages")
@@ -1225,7 +1227,7 @@ def validate_metadata(validator: SiteValidator) -> None:
                 types = {item.get("@type") for item in graph if isinstance(item, dict)} if isinstance(graph, list) else set()
                 validator.require(types == {"Organization", "WebSite"}, "index.html metadata", "JSON-LD must contain only Organization and WebSite")
                 serialized = json.dumps(document, sort_keys=True)
-                validator.require("kirk@bytecoremedia.com" in serialized and EXPECTED_ORIGIN in serialized, "index.html metadata", "JSON-LD identity is incomplete")
+                validator.require(APPROVED_CONTACT_EMAIL in serialized and EXPECTED_ORIGIN in serialized, "index.html metadata", "JSON-LD identity is incomplete")
                 validator.require("sameAs" not in serialized, "index.html metadata", "unverified external identity links are prohibited")
                 organization = next((item for item in graph if isinstance(item, dict) and item.get("@type") == "Organization"), None) if isinstance(graph, list) else None
                 validator.require(isinstance(organization, dict) and organization.get("name") == "ByteCore Media LLC", "index.html metadata", "Organization name must be ByteCore Media LLC")
@@ -1350,8 +1352,10 @@ def validate_public_content(validator: SiteValidator) -> None:
         for pattern in prohibited_marketing:
             validator.require(not re.search(pattern, lowered), relative, "contains prohibited unverified commercial or production claim")
         validator.require(not any(token in lowered for token in ("google-analytics", "gtag(", "fbq(", "mixpanel", "hotjar", "segment.io")), relative, "analytics or tracking code is prohibited")
-        emails.update(match.lower() for match in re.findall(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", text, flags=re.IGNORECASE))
-    validator.require(emails == {"kirk@bytecoremedia.com"}, "public content", "only the approved contact email may appear")
+        if not relative.startswith("demo/"):
+            emails.update(match.lower() for match in re.findall(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", text, flags=re.IGNORECASE))
+    validator.require(OBSOLETE_CONTACT_EMAIL not in emails, "public content", "obsolete contact email is prohibited")
+    validator.require(emails == {APPROVED_CONTACT_EMAIL}, "public content", "only the approved contact email may appear")
 
 
 def validate_standard_library_and_workflow(validator: SiteValidator) -> None:

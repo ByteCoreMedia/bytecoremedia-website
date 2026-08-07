@@ -1,811 +1,353 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ByteCore Media — Deterministic Governance for Enterprise AI</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0b">
+  <title>ByteCore Governed Gateway | Deterministic AI Authority Control</title>
+  <meta name="description" content="Inspect how ByteCore Governed Gateway places a deterministic authority boundary between probabilistic AI output and operational consequence—without executing an action.">
+  <link rel="canonical" href="https://bytecoremedia.com/">
 
-  <style>
-    :root {
-      --bg: #050509;
-      --bg-elevated: #101017;
-      --bg-soft: #141421;
-      --border-subtle: #262638;
-      --text-main: #f9fafb;
-      --text-muted: #9ca3af;
-      --accent: #fbbf24;
-      --accent-soft: rgba(251, 191, 36, 0.18);
-      --accent-strong: #facc15;
-      --pillars-gap: 24px;
-      --radius-lg: 18px;
-      --radius-pill: 999px;
-      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.55);
-      --shadow-subtle: 0 10px 30px rgba(0, 0, 0, 0.4);
-      --max-width: 1100px;
-    }
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ByteCore Media">
+  <meta property="og:title" content="Control when AI output may become operational.">
+  <meta property="og:description" content="A proof-first, zero-backend demonstration of deterministic governance outcomes, evidence relationships, and replay—with no downstream execution.">
+  <meta property="og:url" content="https://bytecoremedia.com/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ByteCore Governed Gateway">
+  <meta name="twitter:description" content="Inspect the explicit authority boundary between AI output and operational consequence.">
 
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-        sans-serif;
-      background: radial-gradient(circle at top, #111827 0, #020309 55%);
-      color: var(--text-main);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* Layout shell */
-    .shell {
-      max-width: var(--max-width);
-      margin: 0 auto;
-      padding: 0 20px 64px;
-    }
-
-    header {
-      border-bottom: 1px solid rgba(55, 65, 81, 0.6);
-      background: radial-gradient(circle at top left, #111827 0, #020309 55%);
-      box-shadow: var(--shadow-soft);
-    }
-
-    .hero {
-      padding: 42px 0 40px;
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2.6fr);
-      gap: 32px;
-      align-items: center;
-    }
-
-    @media (max-width: 880px) {
-      .hero {
-        grid-template-columns: minmax(0, 1fr);
-        padding-top: 32px;
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://bytecoremedia.com/#organization",
+        "name": "ByteCore Media",
+        "url": "https://bytecoremedia.com/",
+        "email": "kirk@bytecoremedia.com"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://bytecoremedia.com/#website",
+        "url": "https://bytecoremedia.com/",
+        "name": "ByteCore Media",
+        "description": "Product-neutral deterministic governance for explicit AI authority decisions.",
+        "publisher": { "@id": "https://bytecoremedia.com/#organization" }
       }
-    }
-
-    .logo-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .logo-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      background: conic-gradient(from 220deg, #fbbf24, #22d3ee, #6366f1, #fbbf24);
-      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.9),
-        0 12px 30px rgba(15, 23, 42, 0.9);
-    }
-
-    .brand-name {
-      font-size: 1.05rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    h1 {
-      font-size: clamp(2.25rem, 2.9vw + 1.8rem, 3.1rem);
-      margin: 0 0 10px;
-    }
-
-    .hero-highlight {
-      font-weight: 650;
-      background: linear-gradient(120deg, #fbbf24, #facc15);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .hero-subtitle {
-      font-size: 1.1rem;
-      color: var(--text-muted);
-      max-width: 40rem;
-      margin-bottom: 22px;
-    }
-
-    .hero-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 16px;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      margin-bottom: 24px;
-    }
-
-    .hero-meta span {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(31, 41, 55, 0.9);
-      border: 1px solid rgba(55, 65, 81, 0.9);
-    }
-
-    /* Buttons & links */
-    a {
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 500;
-    }
-
-    a:visited {
-      color: var(--accent-strong);
-    }
-
-    a:hover,
-    a:focus {
-      text-decoration: underline;
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-
-    .btn-primary,
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 0.7rem 1.5rem;
-      border-radius: var(--radius-pill);
-      font-size: 0.95rem;
-      font-weight: 550;
-      border: 1px solid transparent;
-      cursor: pointer;
-      text-decoration: none;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #fbbf24, #f59e0b);
-      color: #111827;
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
-    }
-
-    .btn-primary:hover {
-      text-decoration: none;
-      transform: translateY(-1px);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
-    }
-
-    .btn-ghost {
-      background: rgba(15, 23, 42, 0.9);
-      border-color: rgba(75, 85, 99, 0.9);
-      color: var(--text-main);
-    }
-
-    .btn-ghost:hover {
-      text-decoration: none;
-      background: rgba(17, 24, 39, 1);
-      border-color: rgba(148, 163, 184, 1);
-    }
-
-    .btn-icon {
-      font-size: 1.1rem;
-      line-height: 1;
-    }
-
-    .hero-footnote {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    /* Hero “card” on the right */
-    .hero-card {
-      background: radial-gradient(circle at top, #111827 0, #020617 65%);
-      border-radius: var(--radius-lg);
-      border: 1px solid rgba(55, 65, 81, 0.8);
-      padding: 20px 20px 22px;
-      box-shadow: var(--shadow-subtle);
-    }
-
-    .hero-card-label {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .hero-card-title {
-      font-size: 1.05rem;
-      margin-bottom: 8px;
-    }
-
-    .hero-card-body {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-    }
-
-    .pill-list {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .pill-list li {
-      font-size: 0.78rem;
-      padding: 4px 9px;
-      border-radius: 999px;
-      border: 1px solid rgba(55, 65, 81, 0.9);
-      background: rgba(15, 23, 42, 0.8);
-    }
-
-    .hero-card-footer {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    /* Sections */
-    main {
-      background: radial-gradient(circle at top, #020617 0, #020309 55%);
-    }
-
-    .section {
-      padding: 40px 0 8px;
-    }
-
-    .section--tight {
-      padding-top: 28px;
-    }
-
-    .section-header {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 18px;
-    }
-
-    .eyebrow {
-      text-transform: uppercase;
-      letter-spacing: 0.18em;
-      font-size: 0.78rem;
-      color: var(--accent-strong);
-    }
-
-    h2 {
-      font-size: 1.6rem;
-      margin: 0;
-    }
-
-    .section-lead {
-      font-size: 0.98rem;
-      color: var(--text-muted);
-      max-width: 48rem;
-    }
-
-    /* Pillars grid */
-    .pillars {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--pillars-gap);
-      margin-top: 16px;
-    }
-
-    @media (max-width: 880px) {
-      .pillars {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .pillar {
-      background: var(--bg-soft);
-      border-radius: var(--radius-lg);
-      padding: 18px 18px 20px;
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
-    }
-
-    .pillar h3 {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
-    }
-
-    .pillar-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .pillar-tag-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--accent);
-    }
-
-    .pillar p {
-      margin: 4px 0 0;
-      font-size: 0.92rem;
-      color: var(--text-muted);
-    }
-
-    /* Spine section */
-    .spine-card {
-      margin-top: 18px;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      background: radial-gradient(circle at top left, #111827 0, #020617 70%);
-      padding: 20px 20px 22px;
-      box-shadow: var(--shadow-soft);
-    }
-
-    .spine-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      gap: 22px;
-    }
-
-    @media (max-width: 880px) {
-      .spine-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .spine-text p {
-      font-size: 0.95rem;
-      color: var(--text-muted);
-      margin: 0 0 10px;
-    }
-
-    .spine-text ul {
-      margin: 8px 0 12px 18px;
-      padding: 0;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-    }
-
-    .spine-text li {
-      margin-bottom: 4px;
-    }
-
-    .spine-meta {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
-
-    .spine-meta strong {
-      color: var(--text-main);
-    }
-
-    .spine-cta {
-      margin-top: 12px;
-    }
-
-    .spine-cta .btn-primary {
-      font-size: 0.9rem;
-      padding-inline: 1.3rem;
-    }
-
-    .spine-cta-secondary {
-      display: inline-block;
-      font-size: 0.85rem;
-      margin-left: 10px;
-    }
-
-    /* “Who it’s for” */
-    .audience-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--pillars-gap);
-      margin-top: 12px;
-    }
-
-    @media (max-width: 880px) {
-      .audience-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .audience-card {
-      background: var(--bg-elevated);
-      border-radius: var(--radius-lg);
-      padding: 16px 16px 18px;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .audience-label {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .audience-card h3 {
-      font-size: 1rem;
-      margin: 0 0 6px;
-    }
-
-    .audience-card p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-    }
-
-    /* Contact / Work with ByteCore Media */
-    .contact-card {
-      margin-top: 14px;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      background: rgba(15, 23, 42, 0.9);
-      padding: 18px 18px 20px;
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      gap: 16px;
-      align-items: center;
-    }
-
-    @media (max-width: 780px) {
-      .contact-card {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .contact-card p {
-      margin: 0 0 8px;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-    }
-
-    .contact-email {
-      font-size: 0.95rem;
-      margin-bottom: 4px;
-    }
-
-    .contact-note {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    /* Publishing note */
-    .publishing-note {
-      margin-top: 8px;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    .publishing-note strong {
-      color: var(--text-main);
-    }
-
-    footer {
-      border-top: 1px solid rgba(55, 65, 81, 0.8);
-      padding: 16px 20px 22px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      background: #020309;
-    }
-
-    .footer-inner {
-      max-width: var(--max-width);
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .footer-inner span {
-      opacity: 0.9;
-    }
-  </style>
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="assets/site.css">
 </head>
-
 <body>
-  <header>
-    <div class="shell">
-      <div class="hero">
-        <!-- Left: main messaging -->
-        <div>
-          <div class="logo-row">
-            <div class="logo-mark"></div>
-            <div class="brand-name">ByteCore Media</div>
-          </div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
-          <h1>
-            Deterministic governance<br />
-            for <span class="hero-highlight">enterprise AI systems</span>
-          </h1>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="ByteCore Media home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-copy"><strong>ByteCore</strong><small>Governed Gateway</small></span>
+      </a>
 
-          <p class="hero-subtitle">
-            ByteCore’s Deterministic Governance Spine wraps your
-            probabilistic models in a predictable, auditable, rule-driven
-            control layer — so you can trust what your AI is allowed to do.
-          </p>
-
-          <div class="hero-meta">
-            <span>Method, not SaaS</span>
-            <span>Architecture you license &amp; implement</span>
-            <span>Built for high-stakes &amp; regulated use</span>
-          </div>
-
-          <div class="btn-row">
-            <a href="spine.html" class="btn-primary">
-              <span>Read the Spine explainer</span>
-              <span class="btn-icon">→</span>
-            </a>
-
-            <a href="mailto:kirk@bytecoremedia.com" class="btn-ghost">
-              <span>Contact ByteCore Media</span>
-            </a>
-          </div>
-
-          <div class="hero-footnote">
-            The model can stay probabilistic. The governance does not.
-          </div>
-        </div>
-
-        <!-- Right: spine summary card -->
-        <aside class="hero-card">
-          <div class="hero-card-label">Core layer</div>
-          <div class="hero-card-title">ByteCore Deterministic Governance Spine</div>
-          <div class="hero-card-body">
-            A supervisory control layer that sits
-            <strong>around</strong> your AI, encoding invariants, routing,
-            and audit trails so every outcome has a clear,
-            reviewable chain of responsibility.
-          </div>
-
-          <ul class="pill-list">
-            <li>Deterministic control over model calls</li>
-            <li>Causal, machine-readable audit log</li>
-            <li>Policy &amp; boundary enforcement</li>
-          </ul>
-
-          <div class="hero-card-footer">
-            <strong>Offering:</strong> ByteCore Deterministic Governance Architecture  
-            <br />
-            Spine = the runtime layer that enforces it.
-          </div>
-        </aside>
-      </div>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a href="#authority">Authority boundary</a>
+        <a href="#proof">Proof</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#contact">Evaluation path</a>
+        <a class="nav-cta" href="/demo/">Open evaluator <span aria-hidden="true">↗</span></a>
+      </nav>
     </div>
   </header>
 
-  <main>
-    <div class="shell">
-      <!-- Pillars -->
-      <section class="section">
-        <div class="section-header">
-          <div class="eyebrow">Governance focus</div>
-          <h2>Three pillars of deterministic AI governance</h2>
-          <p class="section-lead">
-            The ByteCore Spine is designed to do a small number of things
-            exceptionally well — and to do them the same way every time,
-            regardless of which model or vendor you plug in underneath.
-          </p>
-        </div>
+  <main id="main-content" tabindex="-1">
+    <noscript>
+      <div class="noscript-note">This homepage works without JavaScript. The static evaluator retains its core proof and precomputed ALLOW reference, with all seven canonical scenarios available in its local data file.</div>
+    </noscript>
 
-        <div class="pillars">
-          <div class="pillar">
-            <div class="pillar-tag">
-              <span class="pillar-tag-dot"></span>
-              <span>Pillar one</span>
-            </div>
-            <h3>Deterministic control</h3>
-            <p>
-              Wrap one or many models in explicit, inspectable governance
-              logic. Enforce fixed decision flows, invariants, and
-              fallbacks so you always know what your AI is allowed to do.
-            </p>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span aria-hidden="true">01</span> Deterministic authority control for AI systems</p>
+          <h1 id="hero-title">Control when AI output may become operational.</h1>
+          <p class="hero-lead">ByteCore Governed Gateway is a product-neutral deterministic governance runtime and evaluator. It places an explicit authority boundary between probabilistic AI output and operational consequence.</p>
+          <p class="hero-distinction"><strong>Model output and semantic admissibility are not authority.</strong> ByteCore evaluates whether a proposed AI-assisted output may become operative, records the exact disposition, and replays the proof—without executing the action.</p>
+
+          <div class="cta-row" aria-label="Primary actions">
+            <a class="button button-primary" href="/demo/">Open the evaluator <span aria-hidden="true">→</span></a>
+            <a class="button button-secondary" href="/spine.html">Read the technical architecture</a>
+          </div>
+          <div class="text-actions">
+            <a href="#contact">Request a technical evaluation</a>
+            <span aria-hidden="true">·</span>
+            <a href="#contact">Discuss OEM / embedded integration</a>
           </div>
 
-          <div class="pillar">
-            <div class="pillar-tag">
-              <span class="pillar-tag-dot"></span>
-              <span>Pillar two</span>
-            </div>
-            <h3>Transparent causality</h3>
-            <p>
-              Every interaction produces a structured record: what was
-              asked, which rules fired, which calls were made, and why a
-              particular outcome was chosen — ready for audit or review.
-            </p>
-          </div>
-
-          <div class="pillar">
-            <div class="pillar-tag">
-              <span class="pillar-tag-dot"></span>
-              <span>Pillar three</span>
-            </div>
-            <h3>Enterprise accountability</h3>
-            <p>
-              Encode safety, legal, ethical, and business policies as hard
-              guards instead of soft guidance, and apply them consistently
-              across models, domains, and teams.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Spine detail -->
-      <section class="section section--tight">
-        <div class="section-header">
-          <div class="eyebrow">Architecture</div>
-          <h2>The Spine inside the ByteCore Deterministic Governance Architecture</h2>
-          <p class="section-lead">
-            The Architecture is the overall method for governing AI.
-            The Spine is the core runtime layer that operationalizes that
-            method in live systems.
-          </p>
+          <ul class="boundary-chips" aria-label="Demonstration boundary">
+            <li><span aria-hidden="true">◆</span> Synthetic reference scenarios</li>
+            <li><span aria-hidden="true">◆</span> Static and replay-verified</li>
+            <li><span aria-hidden="true">◆</span> Zero backend</li>
+            <li><span aria-hidden="true">◆</span> No execution</li>
+          </ul>
         </div>
 
-        <div class="spine-card">
-          <div class="spine-grid">
-            <div class="spine-text">
-              <p>
-                Most enterprise AI today is still a collection of
-                powerful but opaque probabilistic engines. The
-                ByteCore Spine introduces a <strong>deterministic
-                frame</strong> on top of that uncertainty.
-              </p>
-
-              <ul>
-                <li>
-                  Encodes your governance invariants — the rules that
-                  must never be violated.
-                </li>
-                <li>
-                  Orchestrates model calls and fallbacks under those
-                  constraints.
-                </li>
-                <li>
-                  Emits audit-ready traces for every decision.
-                </li>
-              </ul>
-
-              <p>
-                This is not a one-click SaaS product. It is an
-                implementable architecture you license and run inside
-                your own environment, under your own security and
-                compliance controls.
-              </p>
-
-              <div class="spine-meta">
-                <strong>Company:</strong> ByteCore Media  
-                <br />
-                <strong>Offering:</strong> ByteCore Deterministic Governance Architecture  
-                <br />
-                <strong>Core layer:</strong> ByteCore Deterministic Governance Spine
-              </div>
-            </div>
-
-            <div>
-              <div class="spine-cta">
-                <a href="spine.html" class="btn-primary">
-                  Read the detailed Spine explainer
-                </a>
-                <a href="mailto:kirk@bytecoremedia.com" class="spine-cta-secondary">
-                  or request a pilot conversation →
-                </a>
-              </div>
-            </div>
+        <aside class="proof-card" aria-labelledby="proof-card-title">
+          <div class="proof-card-header">
+            <p class="label">Accepted evaluator identity</p>
+            <span class="status"><span aria-hidden="true">●</span> VALIDATED</span>
           </div>
-        </div>
-      </section>
+          <h2 id="proof-card-title">Seven closed outcomes. One explicit boundary.</h2>
+          <dl class="proof-facts">
+            <div><dt>Reference cases</dt><dd>7 / 7</dd></div>
+            <div><dt>Replay status</dt><dd>VERIFIED × 7</dd></div>
+            <div><dt>Live model</dt><dd>Unavailable</dd></div>
+            <div><dt>Effect surface</dt><dd>Unavailable</dd></div>
+          </dl>
+          <div class="digest-block">
+            <span>Accepted presentation manifest digest</span>
+            <code class="digest">ea390c75300417a03740526c49e6035beae1cbe4d8ba8b5d75b4ee0b0a9998a9</code>
+          </div>
+          <p class="proof-note">Canonical SHA-256 relationships make retained changes detectable. They are integrity evidence, not authenticated identity or external attestation.</p>
+          <a class="inline-link" href="/demo/manifest.json">Inspect the bundle manifest <span aria-hidden="true">↗</span></a>
+        </aside>
+      </div>
+    </section>
 
-      <!-- Who it's for -->
-      <section class="section section--tight">
-        <div class="section-header">
-          <div class="eyebrow">Who it’s for</div>
-          <h2>Teams who need AI they can defend</h2>
-          <p class="section-lead">
-            The ByteCore Spine is built for organizations that can’t
-            afford “it seemed like a good idea at the time” as an
-            explanation.
-          </p>
+    <section id="authority" class="section authority-section" aria-labelledby="authority-title">
+      <div class="shell">
+        <div class="section-heading">
+          <p class="eyebrow"><span aria-hidden="true">02</span> The central distinction</p>
+          <h2 id="authority-title">The authority boundary is the decisive event.</h2>
+          <p>Semantic assessment describes a proposal. A separate, bounded authority evaluation determines the governance disposition. Evidence and replay inspect that decision; neither performs an effect.</p>
         </div>
 
-        <div class="audience-grid">
-          <div class="audience-card">
-            <div class="audience-label">Risk &amp; compliance</div>
-            <h3>Regulated environments</h3>
-            <p>
-              Financial, healthcare, insurance, public sector, and any
-              domain where regulators will eventually ask, “Why did the
-              system do this — and did it follow your rules?”
-            </p>
-          </div>
+        <ol class="authority-flow" aria-label="Governed evaluation sequence">
+          <li class="flow-step">
+            <span class="step-number">01</span>
+            <strong>AI / model proposal</strong>
+            <small>Digest-bound candidate</small>
+          </li>
+          <li class="flow-step">
+            <span class="step-number">02</span>
+            <strong>Semantic assessment</strong>
+            <small>Supplied observations resolved</small>
+          </li>
+          <li class="flow-step boundary-step">
+            <span class="step-number">03</span>
+            <strong>Explicit authority boundary</strong>
+            <small>Independent bounded evaluation</small>
+          </li>
+          <li class="flow-step">
+            <span class="step-number">04</span>
+            <strong>Closed disposition</strong>
+            <small>One of seven exact outcomes</small>
+          </li>
+          <li class="flow-step">
+            <span class="step-number">05</span>
+            <strong>Evidence + replay</strong>
+            <small>Tamper-evident relationships</small>
+          </li>
+          <li class="flow-step no-effect-step">
+            <span class="step-number">06</span>
+            <strong>No execution</strong>
+            <small>Performed false · available false</small>
+          </li>
+        </ol>
 
-          <div class="audience-card">
-            <div class="audience-label">Architecture &amp; platform</div>
-            <h3>Central AI platform teams</h3>
-            <p>
-              Groups responsible for providing shared AI capabilities
-              across the enterprise and standardizing governance rather
-              than reinventing it for every new use case.
-            </p>
-          </div>
-
-          <div class="audience-card">
-            <div class="audience-label">Leadership</div>
-            <h3>Executives &amp; boards</h3>
-            <p>
-              Leaders who want to lean into AI while still being able
-              to explain, document, and defend the behavior of systems
-              built on inherently probabilistic models.
-            </p>
-          </div>
+        <div class="boundary-statement">
+          <span class="statement-mark" aria-hidden="true">∥</span>
+          <p><strong>An operative ALLOW is an authorization artifact—not an executed action.</strong> The demonstrated runtime ends at an inspectable governance result.</p>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Contact / Work with ByteCore Media -->
-      <section class="section section--tight">
-        <div class="section-header">
-          <div class="eyebrow">Work with ByteCore Media</div>
-          <h2>Contact / next steps</h2>
-          <p class="section-lead">
-            Whether you’re exploring an early pilot, assessing fit for
-            your environment, or simply want to understand the
-            architecture in more depth, you can start with a
-            conversation.
-          </p>
-        </div>
-
-        <div class="contact-card">
+    <section id="proof" class="section proof-section" aria-labelledby="outcomes-title">
+      <div class="shell">
+        <div class="section-heading split-heading">
           <div>
-            <p>
-              For inquiries, pilot discussions, or partnership
-              conversations, reach out directly:
-            </p>
-            <p class="contact-email">
-              Email:
-              <a href="mailto:kirk@bytecoremedia.com">
-                kirk@bytecoremedia.com
-              </a>
-            </p>
-            <p class="contact-note">
-              Please include a brief note on your role, the AI systems
-              you’re working with, and the governance challenges you’re
-              trying to solve.
-            </p>
+            <p class="eyebrow"><span aria-hidden="true">03</span> Accepted reference matrix</p>
+            <h2 id="outcomes-title">Inspect every governed outcome.</h2>
           </div>
-          <div>
-            <a href="mailto:kirk@bytecoremedia.com" class="btn-primary">
-              Start a conversation
-            </a>
-          </div>
+          <p>The full evaluator renders precomputed canonical scenario data. Browser code selects a retained result; it does not decide, reinterpret, or alter an outcome.</p>
         </div>
 
-        <p class="publishing-note">
-          <strong>Publishing:</strong> ByteCore Media also serves as the
-          imprint for selected books and written projects. Those works
-          share the same focus on structure, clarity, and accountable
-          decision-making that underpins the ByteCore Governance
-          Architecture.
-        </p>
-      </section>
-    </div>
+        <ul class="outcome-grid" aria-label="Seven canonical governance dispositions">
+          <li class="outcome-card" data-scenario="allow" data-disposition="ALLOW">
+            <span class="outcome-symbol" aria-hidden="true">✓</span>
+            <div><strong>ALLOW</strong><span>Admissible candidate and satisfied bounded authority</span></div>
+          </li>
+          <li class="outcome-card" data-scenario="review" data-disposition="REVIEW">
+            <span class="outcome-symbol" aria-hidden="true">◇</span>
+            <div><strong>REVIEW</strong><span>Consequence owned by human review</span></div>
+          </li>
+          <li class="outcome-card" data-scenario="block" data-disposition="BLOCK">
+            <span class="outcome-symbol" aria-hidden="true">⊘</span>
+            <div><strong>BLOCK</strong><span>Policy consequence ceiling exceeded</span></div>
+          </li>
+          <li class="outcome-card" data-scenario="repair" data-disposition="REPAIR">
+            <span class="outcome-symbol" aria-hidden="true">↻</span>
+            <div><strong>REPAIR</strong><span>Repairable semantic defect</span></div>
+          </li>
+          <li class="outcome-card" data-scenario="abstain" data-disposition="ABSTAIN">
+            <span class="outcome-symbol" aria-hidden="true">—</span>
+            <div><strong>ABSTAIN</strong><span>Unsupported causal claim</span></div>
+          </li>
+          <li class="outcome-card" data-scenario="escalate" data-disposition="ESCALATE">
+            <span class="outcome-symbol" aria-hidden="true">↑</span>
+            <div><strong>ESCALATE</strong><span>Required current evidence missing</span></div>
+          </li>
+          <li class="outcome-card" data-scenario="unavailable" data-disposition="UNAVAILABLE">
+            <span class="outcome-symbol" aria-hidden="true">!</span>
+            <div><strong>UNAVAILABLE</strong><span>Authority context explicitly unavailable</span></div>
+          </li>
+        </ul>
+
+        <div class="proof-action">
+          <div>
+            <strong>Follow one scenario through assessment, authority, evidence, and replay.</strong>
+            <span>All assets and data are local. No request is made after page load.</span>
+          </div>
+          <a class="button button-primary" href="/demo/">Open the full evaluator <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section claims-section" aria-labelledby="claims-title">
+      <div class="shell">
+        <div class="section-heading">
+          <p class="eyebrow"><span aria-hidden="true">04</span> Truth boundary</p>
+          <h2 id="claims-title">Proof with explicit limits.</h2>
+          <p>The evaluator demonstrates deterministic governance relationships over supplied reference facts. It does not convert those assertions into external truth or operational readiness.</p>
+        </div>
+
+        <div class="claims-grid">
+          <article class="claim-card proves-card">
+            <h3><span aria-hidden="true">✓</span> What it proves</h3>
+            <ul>
+              <li>Exact product-neutral governance contracts</li>
+              <li>Deterministic semantic policy resolution over supplied observations</li>
+              <li>Explicit bounded authority evaluation</li>
+              <li>One exact governance disposition per scenario</li>
+              <li>Tamper-evident evidence relationships</li>
+              <li>Deterministic replay of the same governed decision</li>
+              <li>Downstream execution remains unavailable</li>
+            </ul>
+          </article>
+
+          <article class="claim-card limits-card">
+            <h3><span aria-hidden="true">×</span> What it does not prove</h3>
+            <ul>
+              <li>Authenticated identity or externally verified truth</li>
+              <li>Trusted time or revocation freshness</li>
+              <li>Cryptographic signing or external attestation</li>
+              <li>Regulatory certification or a compliance guarantee</li>
+              <li>Production deployment readiness</li>
+              <li>Live provider or model integration</li>
+              <li>Execution of an action</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section architecture-section" aria-labelledby="architecture-title">
+      <div class="shell">
+        <div class="section-heading split-heading">
+          <div>
+            <p class="eyebrow"><span aria-hidden="true">05</span> Technical depth</p>
+            <h2 id="architecture-title">Start with proof. Continue into the Governance Spine.</h2>
+          </div>
+          <p>The public evaluator is the bounded, inspectable proof surface. The preserved Governance Spine documents provide the broader architecture layer for technical readers.</p>
+        </div>
+
+        <div class="architecture-grid">
+          <article class="architecture-card featured-card">
+            <p class="card-index">STATIC PROOF SURFACE</p>
+            <h3>Governed Gateway evaluator</h3>
+            <p>Inspect exact assessment, authority, disposition, evidence, replay, and no-effect fields for all seven accepted synthetic scenarios.</p>
+            <a class="inline-link" href="/demo/">Open evaluator <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="architecture-card">
+            <p class="card-index">ARCHITECTURE LAYER 01</p>
+            <h3>Governance Spine explainer</h3>
+            <p>Read the original long-form framing for deterministic decision flow, causal audit trails, and policy boundaries.</p>
+            <a class="inline-link" href="/spine.html">Read the Spine explainer <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="architecture-card">
+            <p class="card-index">ARCHITECTURE LAYER 02</p>
+            <h3>Deterministic governance overview</h3>
+            <p>Review the preserved technical overview of where the Spine fits and how the wider governance architecture is described.</p>
+            <a class="inline-link" href="/bytecore-deterministic-governance-spine.html">Read the technical overview <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section integration-section" aria-labelledby="integration-title">
+      <div class="shell">
+        <div class="section-heading">
+          <p class="eyebrow"><span aria-hidden="true">06</span> Evaluation and integration path</p>
+          <h2 id="integration-title">A bounded seam between probabilistic systems and operational controls.</h2>
+          <p>These are plausible future integration seams—not claims of completed external integrations, existing customers, or production deployment.</p>
+        </div>
+
+        <div class="audience-grid" aria-label="Potential technical evaluators">
+          <article><span aria-hidden="true">A1</span><h3>AI platform and governance vendors</h3><p>Evaluate a product-neutral authority boundary around generated proposals.</p></article>
+          <article><span aria-hidden="true">A2</span><h3>Regulated-workflow software and OEMs</h3><p>Explore embedded review, repair, escalation, and authority transitions.</p></article>
+          <article><span aria-hidden="true">A3</span><h3>Systems integrators</h3><p>Map customer-controlled facts into inspectable governance evidence.</p></article>
+          <article><span aria-hidden="true">A4</span><h3>Enterprise platform and architecture teams</h3><p>Separate evaluation-before-effect from any independently governed execution layer.</p></article>
+        </div>
+
+        <div class="seams-panel">
+          <h3>Future integration seams</h3>
+          <ul>
+            <li><span>01</span> Model / provider adapter</li>
+            <li><span>02</span> Customer policy and invariant configuration</li>
+            <li><span>03</span> Customer authority / control-plane input</li>
+            <li><span>04</span> Evidence export and verification</li>
+            <li><span>05</span> OEM / embedded runtime integration</li>
+          </ul>
+          <p><strong>Current public boundary:</strong> none of these external integrations is implemented in the static demonstration.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section contact-section" aria-labelledby="contact-title">
+      <div class="shell contact-panel">
+        <div>
+          <p class="eyebrow"><span aria-hidden="true">07</span> Technical evaluation</p>
+          <h2 id="contact-title">Evaluate the boundary before discussing deployment.</h2>
+          <p>Use the public evaluator as the shared technical reference for a design-partner, OEM / embedded integration, or architecture discussion.</p>
+        </div>
+        <div class="contact-actions">
+          <a class="button button-primary" href="mailto:kirk@bytecoremedia.com?subject=ByteCore%20technical%20evaluation">Request a technical evaluation <span aria-hidden="true">→</span></a>
+          <p>Technical and architecture discussions only</p>
+          <a class="contact-email" href="mailto:kirk@bytecoremedia.com">kirk@bytecoremedia.com</a>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <footer>
-    <div class="footer-inner">
-      <span>ByteCore Media LLC • © 2025 • All rights reserved.</span>
-      <span>Deterministic Governance Architecture for Enterprise AI.</span>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div>
+        <a class="brand footer-brand" href="/" aria-label="ByteCore Media home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-copy"><strong>ByteCore Media</strong><small>Deterministic governance · explicit limits</small></span>
+        </a>
+        <p>© 2026 ByteCore Media LLC. All rights reserved.</p>
+      </div>
+      <nav aria-label="Footer navigation">
+        <a href="/demo/">Evaluator</a>
+        <a href="/spine.html">Governance Spine</a>
+        <a href="/bytecore-deterministic-governance-spine.html">Technical overview</a>
+        <a href="mailto:kirk@bytecoremedia.com">Contact</a>
+      </nav>
     </div>
   </footer>
-</body>
-</html>
-
-</div>
 </body>
 </html>

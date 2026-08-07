@@ -1,12 +1,14 @@
 # What is the ByteCore Deterministic Governance Spine?
 
-The **ByteCore Deterministic Governance Spine** is a supervisory control layer that sits *around* your AI models — not inside them.
+> **Architecture scope:** This preserved overview describes the broader Governance Spine design. The public Governed Gateway evaluator proves only deterministic resolution over supplied synthetic observations, bounded authority evaluation, exact dispositions, evidence relationships, and replay. It does not prove live model integration, authenticated identity, external truth, regulatory compliance, production deployment, or execution.
 
-Most modern AI is probabilistic: given the same input, a model can produce different outputs, and those outputs are hard to audit. The Spine adds a **deterministic frame** on top of that behavior so that:
+The **ByteCore Deterministic Governance Spine** describes a supervisory architecture intended to sit around future model adapters — not inside them.
+
+Most modern AI is probabilistic: given the same input, a model can produce different outputs, and those outputs are hard to audit. The Spine design places a **deterministic frame** around that behavior so a future integrated runtime can ensure that:
 
 - rules are explicit and inspectable  
 - decision paths are traceable end-to-end  
-- responsibility for outcomes is clearly assigned  
+- supplied authority and control-plane facts explicit
 
 In short: the model can be probabilistic, but the **governance is not**.
 
@@ -19,32 +21,32 @@ In short: the model can be probabilistic, but the **governance is not**.
 - **Core layer:** *ByteCore Deterministic Governance Spine*
 
 The Architecture is the overall method for making AI systems governable.  
-The **Spine** is the core layer that enforces that method at run-time.
+The broader design positions the **Spine** as a core runtime layer. The public evaluator demonstrates only the bounded static behavior in the scope note above.
 
 You do **not** buy a hosted SaaS product. You adopt a **framework and architecture** that can be implemented inside your own environment, under your own security and compliance controls.
 
 ---
 
-## What the Spine actually does
+## What the Spine design specifies
 
 The Spine focuses on three things:
 
-1. **Deterministic decision flow**
+1. **Intended deterministic decision flow**
 
-   - Wraps one or more models with a fixed, rule-driven control layer.  
-   - Encodes governance “invariants” (non-negotiable constraints and priorities) that must be satisfied before a response is allowed out.  
-   - Supports explicit fallbacks and reroutes (for example, “if this check fails, escalate to a different pathway or to a human”).
+   - Calls for future model adapters to sit behind a fixed, rule-driven control layer.
+   - An integrated runtime would encode governance “invariants” before a proposal could cross an operational boundary.
+   - Future seams could route a governed result to review, repair, escalation, or another separately implemented pathway.
 
 2. **Causal audit trails**
 
-   - Every decision is accompanied by a structured record of **what was asked**, **which rules fired**, **which model calls were made**, and **why a particular outcome was chosen**.  
-   - These records are designed to be machine-readable and human-auditable, so they can be used for compliance reviews, incident analysis, or external reporting.
+   - The design calls for a structured record of **candidate identity**, **supplied observations**, **authority inputs**, and **why a particular outcome was chosen**.
+   - These evidence relationships are intended to be machine-readable and human-inspectable for technical verification, not regulatory or external-party validation.
 
 3. **Boundary and policy enforcement**
 
-   - Encodes your organizational policies (safety, legal, ethical, business) as **deterministic guards**, rather than informal guidelines.  
-   - Ensures the same policies apply consistently across different models, vendors, and use cases.  
-   - Makes it possible to answer, “Did the system follow our rules here?” with evidence instead of guesswork.
+   - Would represent customer-supplied policies and invariants as **deterministic guards**, rather than informal guidance.
+   - Defines product-neutral contracts for future model and provider adapters.
+   - Is intended to answer, “Which supplied rules determined this result?” with inspectable evidence relationships.
 
 ---
 
@@ -58,36 +60,36 @@ The ByteCore Deterministic Governance Spine is **not**:
 
 Instead, it is:
 
-- a **governance architecture** you can license, adapt, and implement  
-- a set of patterns for building transparent, auditable AI systems  
+- a **governance architecture** intended for future adaptation in customer-controlled environments
+- a set of patterns intended for building transparent, inspectable AI governance systems through future integration work
 - a way to separate **“the engine”** (models) from **“the rules and responsibilities”** that govern them
 
 ---
 
 ## Where it fits in your organization
 
-The Spine is designed for organizations that:
+The Spine design may be evaluated by organizations that:
 
-- operate AI in **high-stakes or regulated** environments  
+- build software for **high-stakes or regulated** workflows
 - need **predictable, auditable** behavior from systems that are built on probabilistic models  
 - care about **governance and accountability**, not just model performance  
 
-It can be integrated gradually:
+A possible future integration sequence could be gradual:
 
-- piloted in a single workflow or business unit  
-- extended to additional models and use cases  
-- standardized as a common governance layer across the AI estate
+- evaluate one bounded synthetic or internal workflow
+- add customer-controlled adapters and authority inputs
+- consider wider integration only after separate validation and deployment review
 
 ---
 
 ## Next steps
 
-If you’re exploring how to make your AI systems **stable, auditable, and accountable**, the ByteCore Deterministic Governance Spine gives you a structured way to get there.
+If you are exploring explicit authority boundaries around AI-assisted proposals, this architecture overview provides a structured discussion layer above the bounded public evaluator.
 
 Use this document as a starting point for:
 
 - internal architecture discussions  
-- pilot proposals  
+- bounded evaluation proposals
 - vendor or partner conversations  
 
-For deeper technical details or pilot opportunities, reach out through the ByteCore Media contact channels listed on the main site.
+For a bounded technical evaluation or architecture discussion, use the ByteCore Media contact channel listed on the main site.

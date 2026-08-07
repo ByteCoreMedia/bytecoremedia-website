@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+  <title>ByteCore Deterministic Governance Spine — Overview</title>
+  <meta
+    name="description"
+    content="A preserved architecture overview of the ByteCore Deterministic Governance Spine design and its intended deterministic authority boundary."
+  />
+  <link rel="canonical" href="https://bytecoremedia.com/bytecore-deterministic-governance-spine.html" />
+
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: #020b1f;
+      --panel-soft: #020e26;
+      --border-subtle: #1f2937;
+      --accent: #facc15;
+      --accent-soft: #fbbf24;
+      --accent-strong: #f59e0b;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --radius-lg: 18px;
+      --radius-pill: 999px;
+      --max-width: 960px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 1000;
+      top: 12px;
+      left: 12px;
+      padding: 10px 14px;
+      transform: translateY(-200%);
+      border-radius: 8px;
+      background: var(--accent);
+      color: #020617;
+      font-weight: 700;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    a:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: 5px;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      line-height: 1.7;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at top left, #0f172a 0, #020617 55%, #000 100%);
+      min-height: 100vh;
+    }
+
+    .shell {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    .scope-note {
+      margin: 0 0 28px;
+      padding: 14px 16px;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .scope-note strong {
+      color: var(--text-main);
+    }
+
+    /* Top bar */
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .crumbs {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .crumbs a {
+      color: #e5e7eb;
+      text-decoration: none;
+    }
+
+    .crumbs a:hover {
+      text-decoration: underline;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0.6rem 1.3rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      text-decoration: none;
+      cursor: pointer;
+      transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        transform 0.12s ease,
+        box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-soft));
+      color: #020617;
+      border-color: rgba(249, 250, 251, 0.2);
+      box-shadow: 0 12px 28px rgba(250, 204, 21, 0.26);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 40px rgba(250, 204, 21, 0.32);
+    }
+
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.8);
+      border-color: rgba(148, 163, 184, 0.45);
+      color: var(--text-main);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(250, 204, 21, 0.6);
+    }
+
+    /* Global links */
+
+    a {
+      color: #fde68a;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    a:visited {
+      color: #facc15;
+    }
+
+    a:hover,
+    a:focus {
+      text-decoration: underline;
+    }
+
+    .btn-primary,
+    .btn-ghost {
+      text-decoration: none;
+    }
+
+    /* Page header */
+
+    .page-header {
+      background: radial-gradient(circle at top left, #0b1120 0, #020617 55%);
+      border-radius: 26px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 26px 24px 24px;
+      box-shadow: 0 18px 55px rgba(15, 23, 42, 0.85);
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--accent-soft);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 3vw, 2.4rem);
+      margin: 0 0 10px;
+    }
+
+    .lead {
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 44rem;
+    }
+
+    /* Body sections */
+
+    .section {
+      margin-top: 32px;
+      background: var(--panel);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 22px 22px 18px;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.8);
+    }
+
+    .section h2 {
+      font-size: 1.25rem;
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+
+    .section h3 {
+      font-size: 1.05rem;
+      margin-top: 22px;
+      margin-bottom: 8px;
+    }
+
+    .section p {
+      font-size: 0.96rem;
+      color: var(--text-main);
+      margin: 0 0 10px;
+    }
+
+    .section ul {
+      padding-left: 1.2rem;
+      margin: 6px 0 12px;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .section li + li {
+      margin-top: 4px;
+    }
+
+    .tagline {
+      margin-top: 18px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    .callout {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.8),
+        rgba(8, 47, 73, 0.9)
+      );
+      font-size: 0.92rem;
+    }
+
+    .callout strong {
+      color: var(--accent-soft);
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+    }
+
+    .meta-pill {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    footer {
+      margin-top: 40px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .top-actions {
+        width: 100%;
+      }
+
+      .top-actions .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="shell">
+    <div class="top-bar">
+      <div class="crumbs">
+        <a href="/">← Back to ByteCore Media</a>
+      </div>
+      <div class="top-actions">
+        <a href="/demo/" class="btn btn-ghost">
+          Open evaluator
+        </a>
+        <a href="mailto:kirk@bytecoremedia.com" class="btn btn-ghost">
+          Contact ByteCore Media
+        </a>
+        <a href="/#architecture" class="btn btn-primary">
+          View architecture overview
+        </a>
+      </div>
+    </div>
+
+    <header class="page-header">
+      <div class="eyebrow">ByteCore Deterministic Governance Architecture</div>
+      <h1>What is the ByteCore Deterministic Governance Spine?</h1>
+      <p class="lead">
+        The ByteCore Deterministic Governance Spine describes a supervisory architecture
+        intended to place fixed, inspectable governance rules around future model adapters
+        before a proposal can cross an operational boundary.
+      </p>
+      <div class="meta-pills">
+        <span class="meta-pill">Deterministic spine</span>
+        <span class="meta-pill">Causal audit trails</span>
+        <span class="meta-pill">Enterprise governance</span>
+      </div>
+    </header>
+
+    <main id="main-content">
+    <aside class="scope-note" role="note">
+      <strong>Architecture scope.</strong> This preserved overview describes the broader Governance
+      Spine design. The public Governed Gateway evaluator proves only deterministic resolution over
+      supplied synthetic observations, bounded authority evaluation, exact dispositions, evidence
+      relationships, and replay. It does not prove live model integration, authenticated identity,
+      external truth, regulatory compliance, production deployment, or execution.
+    </aside>
+
+    <section class="section">
+      <h2>Position in the ByteCore stack</h2>
+      <p>
+        <strong>Company:</strong> ByteCore Media<br />
+        <strong>Offering:</strong> ByteCore Deterministic Governance Architecture<br />
+        <strong>Core layer:</strong> ByteCore Deterministic Governance Spine
+      </p>
+      <p>
+        The Architecture is the overall method for making AI systems governable.
+        The broader design positions the <strong>Spine</strong> as a runtime layer intended to
+        enforce that method. The public evaluator demonstrates only the bounded static behavior
+        identified in the architecture scope above.
+      </p>
+      <p class="tagline">
+        You are not buying a hosted SaaS product. You are adopting a
+        <strong>governance architecture</strong> that can be implemented inside your own
+        environment, under your own security and compliance controls.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>What the Spine design specifies</h2>
+
+      <h3>1. Deterministic decision flow</h3>
+      <ul>
+        <li>Calls for future model adapters to sit behind a fixed, rule-driven control layer.</li>
+        <li>
+          An integrated runtime would encode governance <strong>invariants</strong> —
+          non-negotiable constraints and priorities — before a proposal could cross an
+          operational boundary.
+        </li>
+        <li>
+          Future integration seams could route a governed result to review, repair,
+          escalation, or another separately implemented pathway.
+        </li>
+      </ul>
+
+      <h3>2. Causal audit trails</h3>
+      <ul>
+        <li>
+          Calls for a structured record of candidate identity, supplied observations,
+          authority inputs, and why a particular outcome was chosen.
+        </li>
+        <li>
+          Uses machine-readable evidence relationships intended for verification and
+          technical review.
+        </li>
+        <li>
+          Keeps enough human-readable context for evaluators to inspect the bounded result.
+        </li>
+      </ul>
+
+      <h3>3. Boundary and policy enforcement</h3>
+      <ul>
+        <li>
+          Would represent customer-supplied policies and invariants as
+          <strong>deterministic guards</strong> instead of soft guidance.
+        </li>
+        <li>
+          Defines product-neutral contracts for future model and provider adapters.
+        </li>
+        <li>
+          Is intended to answer “Which supplied rules determined this result?” with
+          inspectable evidence relationships.
+        </li>
+      </ul>
+
+      <div class="callout">
+        <strong>The model can be probabilistic. The governance is not.</strong>
+        The Spine design does not try to replace foundation models. Its architectural goal
+        is to place proposed behavior inside a fixed, inspectable decision framework. The
+        static evaluator demonstrates only the bounded subset stated above.
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>What it is — and what it is not</h2>
+
+      <h3>Not</h3>
+      <ul>
+        <li>A replacement for your existing AI models.</li>
+        <li>A one-click SaaS product you have to host externally.</li>
+        <li>A black-box “safety filter” that hides how decisions are made.</li>
+      </ul>
+
+      <h3>Is</h3>
+      <ul>
+        <li>
+          A <strong>governance architecture</strong> intended to be adapted for
+          customer-controlled environments through future integration work.
+        </li>
+        <li>
+          A set of patterns intended for building transparent, inspectable AI governance
+          systems through future integration work.
+        </li>
+        <li>
+          A way to keep “the engine” (models) cleanly separated from “the rules and
+          responsibilities” that govern them.
+        </li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Where it fits in your organization</h2>
+      <p>
+        The Spine design may be evaluated by organizations building software for
+        <strong>high-stakes</strong> or <strong>high-responsibility</strong> environments:
+        regulated industries, critical workflows, or domains where people expect
+        traceability when something goes wrong.
+      </p>
+      <p>
+        A possible future integration sequence could be gradual:
+      </p>
+      <ul>
+        <li>Evaluate one bounded synthetic or internal workflow.</li>
+        <li>Add customer-controlled adapters and authority inputs.</li>
+        <li>
+          Consider wider integration only after separate validation and deployment review.
+        </li>
+      </ul>
+      <p class="tagline">
+        The aim is not to constrain innovation — it is to make innovation
+        <strong>governable</strong>.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Next steps</h2>
+      <p>
+        If you are exploring explicit authority boundaries around AI-assisted proposals,
+        this architecture overview provides a structured discussion layer above the bounded
+        public evaluator.
+      </p>
+      <p>Technical evaluators can use this explainer as a base for:</p>
+      <ul>
+        <li>Internal architecture and risk conversations.</li>
+        <li>Bounded evaluation proposals with executive sponsors.</li>
+        <li>Discussions with external partners or vendors.</li>
+      </ul>
+      <div class="callout">
+        For a bounded technical evaluation or architecture discussion, you can reach out via
+        <strong><a href="mailto:kirk@bytecoremedia.com">kirk@bytecoremedia.com</a></strong>.
+        If your browser does not open an email app, you can copy the address directly.
+      </div>
+    </section>
+
+    </main>
+
+    <footer>
+      <p>
+        ByteCore Media develops the ByteCore Deterministic Governance Architecture and
+        Spine, along with selected publishing projects released under the ByteCore Media
+        imprint.
+      </p>
+      <p>© 2026 ByteCore Media LLC. All rights reserved.</p>
+    </footer>
+  </div>
+</body>
+</html>

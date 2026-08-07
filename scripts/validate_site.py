@@ -52,6 +52,40 @@ EXPECTED_DEMO_FILES: dict[str, tuple[int, str]] = {
         "ed683cfb9a5096fb659f8ab82a8bece27072b702e2f6d5ef1c5e3637c2e03dab",
     ),
 }
+EXPECTED_BRAND_PNGS: dict[str, tuple[int, int, str]] = {
+    "assets/brand/bytecore-icon.png": (
+        1024,
+        1024,
+        "1313a942788e9a10d3161a1ee7d79ffb84d8f1c0fde1d080a69b923894794c04",
+    ),
+    "assets/brand/icon-32.png": (
+        32,
+        32,
+        "a328ae5acc8fe89ce7ef66a2b4e89de071bf1726674c35fd2fd5218b131fa18d",
+    ),
+    "assets/brand/apple-touch-icon.png": (
+        180,
+        180,
+        "b8b6e35607c589cfc7e59a75bc63f599f4f7cc3d38a695fc5dc5bc64ea3c0584",
+    ),
+    "assets/brand/icon-192.png": (
+        192,
+        192,
+        "2c4f5b7776823c75727a5b8eeba94d7e5d0953dc2d65ffa7ffc986c90621e91d",
+    ),
+    "assets/brand/icon-512.png": (
+        512,
+        512,
+        "ca975086a87903eb464959cce5ad12e10331139144bf508bfc1765709baeb9d9",
+    ),
+}
+EXPECTED_SOCIAL_CARD = (
+    "assets/brand/bytecore-social-card.png",
+    1731,
+    909,
+    "67f1e698fa498fa9985c32a0a1dd5e6d28c0c3671fef4f6cdd1eb58de0f4ce5e",
+)
+EXPECTED_FAVICON_SHA256 = "7fd05d6d3de068d62ae58515e528765f6d54d05630d5500ef8f34273afb2f04b"
 EXPECTED_SCENARIOS: tuple[tuple[str, str, str], ...] = (
     ("allow", "ALLOW", "admissible-candidate-and-satisfied-bounded-authority"),
     ("review", "REVIEW", "consequence-owned-by-human-review"),
@@ -66,6 +100,12 @@ REQUIRED_PATHS = {
     ".github/workflows/validate.yml",
     "CNAME",
     "README.md",
+    "assets/brand/apple-touch-icon.png",
+    "assets/brand/bytecore-icon.png",
+    "assets/brand/bytecore-social-card.png",
+    "assets/brand/icon-192.png",
+    "assets/brand/icon-32.png",
+    "assets/brand/icon-512.png",
     "assets/site.css",
     "bytecore-deterministic-governance-spine.html",
     "demo/README.txt",
@@ -76,10 +116,12 @@ REQUIRED_PATHS = {
     "demo/manifest.json",
     "docs/bytecore-deterministic-governance-spine.html",
     "docs/bytecore-deterministic-governance-spine.md",
+    "favicon.ico",
     "index.html",
     "robots.txt",
     "scripts/validate_site.py",
     "sitemap.xml",
+    "site.webmanifest",
     "spine.html",
     "tests/test_validate_site.py",
 }
@@ -138,7 +180,7 @@ STRUCTURAL_ELEMENTS = {
     "script",
     "style",
 }
-PUBLIC_TEXT_SUFFIXES = {".css", ".html", ".js", ".json", ".md", ".txt", ".xml"}
+PUBLIC_TEXT_SUFFIXES = {".css", ".html", ".js", ".json", ".md", ".txt", ".webmanifest", ".xml"}
 MAX_SAFE_JSON_INTEGER = 9_007_199_254_740_991
 
 
@@ -1011,15 +1053,165 @@ def validate_homepage(validator: SiteValidator, scenarios: dict[str, object] | N
             validator.require(expected[2].replace("-", " ") in card_text, "index.html outcomes", f"card {scenario_id} cause differs from canonical data")
 
 
+def validate_brand_identity(validator: SiteValidator) -> None:
+    for relative, (width, height, expected_hash) in EXPECTED_BRAND_PNGS.items():
+        value = validator.read_bytes(relative)
+        if value is None:
+            continue
+        validator.require(
+            value.startswith(b"\x89PNG\r\n\x1a\n") and len(value) >= 24,
+            relative,
+            "must be a valid PNG asset",
+        )
+        if len(value) >= 24 and value.startswith(b"\x89PNG\r\n\x1a\n"):
+            actual_width = int.from_bytes(value[16:20], "big")
+            actual_height = int.from_bytes(value[20:24], "big")
+            validator.require(
+                (actual_width, actual_height) == (width, height),
+                relative,
+                f"must remain {width}x{height}",
+            )
+        actual_hash = hashlib.sha256(value).hexdigest()
+        validator.require(actual_hash == expected_hash, relative, "SHA-256 differs from the approved brand asset")
+
+    social_path, social_width, social_height, social_hash = EXPECTED_SOCIAL_CARD
+    social_card = validator.read_bytes(social_path)
+    if social_card is not None:
+        validator.require(
+            social_card.startswith(b"\x89PNG\r\n\x1a\n") and len(social_card) >= 24,
+            social_path,
+            "must be a valid PNG asset",
+        )
+        if len(social_card) >= 24 and social_card.startswith(b"\x89PNG\r\n\x1a\n"):
+            validator.require(
+                (
+                    int.from_bytes(social_card[16:20], "big"),
+                    int.from_bytes(social_card[20:24], "big"),
+                )
+                == (social_width, social_height),
+                social_path,
+                f"must remain {social_width}x{social_height}",
+            )
+        validator.require(
+            hashlib.sha256(social_card).hexdigest() == social_hash,
+            social_path,
+            "SHA-256 differs from the approved social card",
+        )
+
+    favicon = validator.read_bytes("favicon.ico")
+    if favicon is not None:
+        validator.require(
+            favicon.startswith(b"\x00\x00\x01\x00") and len(favicon) >= 6,
+            "favicon.ico",
+            "must be an ICO file",
+        )
+        icon_sizes: set[tuple[int, int]] = set()
+        if favicon.startswith(b"\x00\x00\x01\x00") and len(favicon) >= 6:
+            entry_count = int.from_bytes(favicon[4:6], "little")
+            validator.require(entry_count >= 2, "favicon.ico", "must contain at least two icon entries")
+            for index in range(entry_count):
+                start = 6 + index * 16
+                if start + 16 > len(favicon):
+                    validator.fail("favicon.ico", "contains a truncated icon directory")
+                    break
+                width = favicon[start] or 256
+                height = favicon[start + 1] or 256
+                icon_sizes.add((width, height))
+        validator.require({(16, 16), (32, 32)} <= icon_sizes, "favicon.ico", "must embed 16x16 and 32x32 icons")
+        validator.require(
+            hashlib.sha256(favicon).hexdigest() == EXPECTED_FAVICON_SHA256,
+            "favicon.ico",
+            "SHA-256 differs from the approved brand asset",
+        )
+
+    manifest_text = validator.read_text("site.webmanifest")
+    if manifest_text is not None:
+        try:
+            manifest = json.loads(manifest_text, object_pairs_hook=_json_pairs)
+        except (json.JSONDecodeError, ValidationError) as exc:
+            validator.fail("site.webmanifest", f"malformed web manifest ({exc})")
+        else:
+            expected_icons = [
+                {
+                    "purpose": "any",
+                    "sizes": "192x192",
+                    "src": "/assets/brand/icon-192.png",
+                    "type": "image/png",
+                },
+                {
+                    "purpose": "any",
+                    "sizes": "512x512",
+                    "src": "/assets/brand/icon-512.png",
+                    "type": "image/png",
+                },
+            ]
+            validator.require(isinstance(manifest, dict), "site.webmanifest", "must contain one object")
+            if isinstance(manifest, dict):
+                validator.require(manifest.get("name") == "ByteCore Media LLC", "site.webmanifest", "name must be ByteCore Media LLC")
+                validator.require(manifest.get("short_name") == "ByteCore", "site.webmanifest", "short_name must be ByteCore")
+                validator.require(manifest.get("icons") == expected_icons, "site.webmanifest", "icon inventory differs from the approved brand assets")
+
+    expected_links = {
+        ("icon", "/favicon.ico"),
+        ("icon", "/assets/brand/icon-32.png"),
+        ("apple-touch-icon", "/assets/brand/apple-touch-icon.png"),
+        ("manifest", "/site.webmanifest"),
+    }
+    for relative in EXPECTED_CANONICALS:
+        inspector = validator.html.get(relative)
+        if inspector is None:
+            continue
+        links = {
+            (attrs.get("rel", "").lower(), reference)
+            for tag, attribute, reference, attrs in inspector.references
+            if tag == "link" and attribute == "href"
+        }
+        validator.require(
+            expected_links <= links,
+            relative,
+            "must reference the approved favicon, PNG favicon, Apple touch icon, and web manifest",
+        )
+
+    for relative in ("assets/site.css", "index.html", "spine.html"):
+        content = validator.read_text(relative)
+        if content is not None:
+            validator.require("brand-mark" not in content, relative, "obsolete CSS placeholder mark is prohibited")
+
+
 def validate_metadata(validator: SiteValidator) -> None:
+    social_url = f"{EXPECTED_ORIGIN}/assets/brand/bytecore-social-card.png"
+    social_alt = "ByteCore Media deterministic admission control for AI decisions and agent actions."
     homepage = validator.html.get("index.html")
     if homepage:
-        for key in ("og:type", "og:site_name", "og:title", "og:description", "og:url", "twitter:card", "twitter:title", "twitter:description"):
+        for key in (
+            "og:type",
+            "og:site_name",
+            "og:title",
+            "og:description",
+            "og:url",
+            "og:image",
+            "og:image:width",
+            "og:image:height",
+            "og:image:alt",
+            "twitter:card",
+            "twitter:title",
+            "twitter:description",
+            "twitter:image",
+            "twitter:image:alt",
+        ):
             validator.require(len(homepage.meta.get(key, [])) == 1, "index.html metadata", f"missing or duplicate {key}")
         validator.require(homepage.meta.get("og:url") == [f"{EXPECTED_ORIGIN}/"], "index.html metadata", "og:url must be canonical")
         validator.require(homepage.meta.get("og:type") == ["website"], "index.html metadata", "og:type must be website")
-        validator.require(homepage.meta.get("twitter:card") == ["summary"], "index.html metadata", "twitter card must not invent an image")
-        validator.require(not homepage.meta.get("og:image") and not homepage.meta.get("twitter:image"), "index.html metadata", "image metadata requires a real local asset")
+        validator.require(homepage.meta.get("og:site_name") == ["ByteCore Media LLC"], "index.html metadata", "og:site_name must identify ByteCore Media LLC")
+        validator.require(homepage.meta.get("og:image") == [social_url], "index.html metadata", "og:image must reference the approved social card")
+        validator.require(homepage.meta.get("og:image:width") == ["1731"], "index.html metadata", "og:image width must match the approved social card")
+        validator.require(homepage.meta.get("og:image:height") == ["909"], "index.html metadata", "og:image height must match the approved social card")
+        validator.require(homepage.meta.get("og:image:alt") == [social_alt], "index.html metadata", "og:image alt must be bounded and factual")
+        validator.require(homepage.meta.get("twitter:card") == ["summary_large_image"], "index.html metadata", "twitter card must use the approved social card")
+        validator.require(homepage.meta.get("twitter:title") == homepage.meta.get("og:title"), "index.html metadata", "twitter title must match the Open Graph title")
+        validator.require(homepage.meta.get("twitter:description") == homepage.meta.get("og:description"), "index.html metadata", "twitter description must match the Open Graph description")
+        validator.require(homepage.meta.get("twitter:image") == [social_url], "index.html metadata", "twitter image must reference the approved social card")
+        validator.require(homepage.meta.get("twitter:image:alt") == [social_alt], "index.html metadata", "twitter image alt must be bounded and factual")
         json_ld = [content for attrs, content in homepage.scripts if attrs.get("type") == "application/ld+json"]
         validator.require(len(json_ld) == 1, "index.html metadata", "must contain one JSON-LD document")
         if len(json_ld) == 1:
@@ -1035,11 +1227,27 @@ def validate_metadata(validator: SiteValidator) -> None:
                 serialized = json.dumps(document, sort_keys=True)
                 validator.require("kirk@bytecoremedia.com" in serialized and EXPECTED_ORIGIN in serialized, "index.html metadata", "JSON-LD identity is incomplete")
                 validator.require("sameAs" not in serialized, "index.html metadata", "unverified external identity links are prohibited")
+                organization = next((item for item in graph if isinstance(item, dict) and item.get("@type") == "Organization"), None) if isinstance(graph, list) else None
+                validator.require(isinstance(organization, dict) and organization.get("name") == "ByteCore Media LLC", "index.html metadata", "Organization name must be ByteCore Media LLC")
+                if isinstance(organization, dict):
+                    validator.require(organization.get("logo") == f"{EXPECTED_ORIGIN}/assets/brand/bytecore-icon.png", "index.html metadata", "Organization logo must reference the canonical icon")
 
     for relative, expected in EXPECTED_CANONICALS.items():
         inspector = validator.html.get(relative)
         if inspector:
             validator.require(inspector.canonicals == [expected], relative, f"canonical URL must be {expected}")
+            for key in ("og:type", "og:site_name", "og:title", "og:description", "og:url", "og:image", "og:image:width", "og:image:height", "og:image:alt", "twitter:card", "twitter:title", "twitter:description", "twitter:image", "twitter:image:alt"):
+                validator.require(len(inspector.meta.get(key, [])) == 1, relative, f"missing or duplicate {key}")
+            validator.require(inspector.meta.get("og:type") == ["website"], relative, "og:type must be website")
+            validator.require(inspector.meta.get("og:site_name") == ["ByteCore Media LLC"], relative, "og:site_name must identify ByteCore Media LLC")
+            validator.require(inspector.meta.get("og:url") == [expected], relative, "og:url must match the canonical URL")
+            validator.require(inspector.meta.get("og:image") == [social_url], relative, "og:image must reference the approved social card")
+            validator.require(inspector.meta.get("og:image:width") == ["1731"] and inspector.meta.get("og:image:height") == ["909"], relative, "social image dimensions must match the approved social card")
+            validator.require(inspector.meta.get("og:image:alt") == [social_alt], relative, "social image alt must be bounded and factual")
+            validator.require(inspector.meta.get("twitter:card") == ["summary_large_image"], relative, "twitter card must use the approved social card")
+            validator.require(inspector.meta.get("twitter:title") == inspector.meta.get("og:title"), relative, "twitter title must match the Open Graph title")
+            validator.require(inspector.meta.get("twitter:description") == inspector.meta.get("og:description"), relative, "twitter description must match the Open Graph description")
+            validator.require(inspector.meta.get("twitter:image") == [social_url] and inspector.meta.get("twitter:image:alt") == [social_alt], relative, "twitter image metadata must reference the approved social card")
 
     robots = validator.read_text("robots.txt")
     if robots is not None:
@@ -1204,6 +1412,7 @@ def validate_site(root: Path) -> list[str]:
     validate_javascript(validator)
     validate_demo_html_binding(validator, scenarios)
     validate_homepage(validator, scenarios)
+    validate_brand_identity(validator)
     validate_metadata(validator)
     validate_public_content(validator)
     validate_standard_library_and_workflow(validator)

@@ -1,6 +1,6 @@
 # ByteCore Media website
 
-Static, proof-first public site for the ByteCore Governed Gateway evaluator and the preserved Governance Spine architecture layer.
+Static public studio site for ByteCore Media. The homepage presents Ember Wayfinder and The Lantern Roads as projects in development. The previous proof-first governance presentation is preserved at /technology.html with its original evaluator and architecture links. The original teaser illustration and social card are local studio presentation assets, not gameplay screenshots.
 
 ## Local review
 

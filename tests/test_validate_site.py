@@ -35,6 +35,18 @@ class SiteValidatorTests(unittest.TestCase):
     def test_current_site_is_the_valid_baseline(self) -> None:
         self.assertEqual(validate_site(REPOSITORY_ROOT), [])
 
+    def test_wayfinder_development_boundary_is_rejected_when_removed(self) -> None:
+        with self.site_copy() as root:
+            path = root / "index.html"
+            path.write_text(path.read_text(encoding="utf-8").replace("not yet available for public play", "available for public play"), encoding="utf-8", newline="\n")
+            self.assert_failure(root, "missing required development boundary")
+
+    def test_wayfinder_art_tampering_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            path = root / "assets" / "wayfinder-road.png"
+            path.write_bytes(path.read_bytes() + b"\x00")
+            self.assert_failure(root, "teaser asset SHA-256 differs")
+
     def test_cname_byte_change_is_rejected(self) -> None:
         with self.site_copy() as root:
             (root / "CNAME").write_bytes(b"bytecoremedia.com\n")
@@ -70,7 +82,7 @@ class SiteValidatorTests(unittest.TestCase):
             homepage = root / "index.html"
             text = homepage.read_text(encoding="utf-8")
             homepage.write_text(
-                text.replace('content="https://bytecoremedia.com/assets/brand/bytecore-social-card.png"', 'content="https://example.invalid/social.png"', 1),
+                text.replace('content="https://bytecoremedia.com/assets/brand/wayfinder-teaser-card.png"', 'content="https://example.invalid/social.png"', 1),
                 encoding="utf-8",
                 newline="\n",
             )
@@ -108,7 +120,7 @@ class SiteValidatorTests(unittest.TestCase):
 
     def test_duplicate_html_id_is_rejected(self) -> None:
         with self.site_copy() as root:
-            path = root / "index.html"
+            path = root / "technology.html"
             text = path.read_text(encoding="utf-8")
             path.write_text(
                 text.replace('id="authority"', 'id="hero-title"', 1),
@@ -119,7 +131,7 @@ class SiteValidatorTests(unittest.TestCase):
 
     def test_broken_internal_link_is_rejected(self) -> None:
         with self.site_copy() as root:
-            path = root / "index.html"
+            path = root / "technology.html"
             text = path.read_text(encoding="utf-8")
             path.write_text(
                 text.replace('/spine.html', '/missing-spine.html', 1),
@@ -130,7 +142,7 @@ class SiteValidatorTests(unittest.TestCase):
 
     def test_homepage_outcome_drift_is_rejected(self) -> None:
         with self.site_copy() as root:
-            path = root / "index.html"
+            path = root / "technology.html"
             text = path.read_text(encoding="utf-8")
             path.write_text(
                 text.replace('data-disposition="REVIEW"', 'data-disposition="ALLOW"', 1),
@@ -201,7 +213,7 @@ class SiteValidatorTests(unittest.TestCase):
         }
         for name, (before, after) in mutations.items():
             with self.subTest(name=name), self.site_copy() as root:
-                path = root / "index.html"
+                path = root / "technology.html"
                 text = path.read_text(encoding="utf-8")
                 self.assertIn(before, text)
                 path.write_text(

@@ -109,6 +109,10 @@ REQUIRED_PATHS = {
     "assets/brand/icon-32.png",
     "assets/brand/icon-512.png",
     "assets/site.css",
+    "assets/entertainment.css",
+    "assets/wayfinder-road.png",
+    "assets/brand/wayfinder-teaser-card.png",
+    "technology.html",
     "bytecore-deterministic-governance-spine.html",
     "demo/README.txt",
     "demo/assets/demo.js",
@@ -129,12 +133,14 @@ REQUIRED_PATHS = {
 }
 EXPECTED_SITEMAP_URLS = {
     f"{EXPECTED_ORIGIN}/",
+    f"{EXPECTED_ORIGIN}/technology.html",
     f"{EXPECTED_ORIGIN}/demo/",
     f"{EXPECTED_ORIGIN}/spine.html",
     f"{EXPECTED_ORIGIN}/bytecore-deterministic-governance-spine.html",
 }
 EXPECTED_CANONICALS = {
     "index.html": f"{EXPECTED_ORIGIN}/",
+    "technology.html": f"{EXPECTED_ORIGIN}/technology.html",
     "spine.html": f"{EXPECTED_ORIGIN}/spine.html",
     "bytecore-deterministic-governance-spine.html": (
         f"{EXPECTED_ORIGIN}/bytecore-deterministic-governance-spine.html"
@@ -983,8 +989,8 @@ def validate_demo_html_binding(validator: SiteValidator, scenarios: dict[str, ob
     validator.require(all(attrs.get("aria-controls") == "scenario-result" for attrs in controls), "demo/index.html", "scenario controls must bind the result panel")
 
 
-def validate_homepage(validator: SiteValidator, scenarios: dict[str, object] | None) -> None:
-    inspector = validator.html.get("index.html")
+def validate_technology_page(validator: SiteValidator, scenarios: dict[str, object] | None) -> None:
+    inspector = validator.html.get("technology.html")
     if inspector is None:
         return
     visible = _normal_text(" ".join(inspector.visible_text)).lower()
@@ -1015,8 +1021,8 @@ def validate_homepage(validator: SiteValidator, scenarios: dict[str, object] | N
         "oem / embedded runtime integration",
     )
     for phrase in required_phrases:
-        validator.require(phrase in visible, "index.html contract", f"missing required bounded statement: {phrase!r}")
-    validator.require(EXPECTED_PRESENTATION_DIGEST in visible, "index.html contract", "must expose the accepted presentation digest")
+        validator.require(phrase in visible, "technology.html contract", f"missing required bounded statement: {phrase!r}")
+    validator.require(EXPECTED_PRESENTATION_DIGEST in visible, "technology.html contract", "must expose the accepted presentation digest")
     flow = (
         "ai / model proposal",
         "semantic assessment",
@@ -1025,35 +1031,56 @@ def validate_homepage(validator: SiteValidator, scenarios: dict[str, object] | N
         "evidence + replay",
         "no execution",
     )
-    homepage_source = validator.read_text("index.html") or ""
+    homepage_source = validator.read_text("technology.html") or ""
     flow_source = homepage_source[homepage_source.find('class="authority-flow"'):].lower()
     positions = [flow_source.find(item) for item in flow]
-    validator.require(all(position >= 0 for position in positions) and positions == sorted(positions), "index.html contract", "authority flow is missing or out of order")
+    validator.require(all(position >= 0 for position in positions) and positions == sorted(positions), "technology.html contract", "authority flow is missing or out of order")
 
     def has_link(label: str, destinations: set[str]) -> bool:
         return any(label in _normal_text(text).lower() and attrs.get("href") in destinations for attrs, text in inspector.anchors)
 
-    validator.require(has_link("open the evaluator", {"/demo/", "demo/"}), "index.html CTA", "missing evaluator CTA")
-    validator.require(has_link("read the technical architecture", {"/spine.html", "spine.html"}), "index.html CTA", "missing architecture CTA")
-    validator.require(has_link("request a technical evaluation", {"#contact", f"mailto:{APPROVED_CONTACT_EMAIL}?subject=ByteCore%20technical%20evaluation"}), "index.html CTA", "missing technical evaluation CTA")
-    validator.require(has_link("discuss oem / embedded integration", {"#contact"}), "index.html CTA", "missing OEM/embedded CTA")
+    validator.require(has_link("open the evaluator", {"/demo/", "demo/"}), "technology.html CTA", "missing evaluator CTA")
+    validator.require(has_link("read the technical architecture", {"/spine.html", "spine.html"}), "technology.html CTA", "missing architecture CTA")
+    validator.require(has_link("request a technical evaluation", {"#contact", f"mailto:{APPROVED_CONTACT_EMAIL}?subject=ByteCore%20technical%20evaluation"}), "technology.html CTA", "missing technical evaluation CTA")
+    validator.require(has_link("discuss oem / embedded integration", {"#contact"}), "technology.html CTA", "missing OEM/embedded CTA")
     hrefs = {attrs.get("href") for attrs, _ in inspector.anchors}
-    validator.require("/spine.html" in hrefs and "/bytecore-deterministic-governance-spine.html" in hrefs, "index.html architecture", "must link both preserved technical-depth pages")
+    validator.require("/spine.html" in hrefs and "/bytecore-deterministic-governance-spine.html" in hrefs, "technology.html architecture", "must link both preserved technical-depth pages")
 
     if scenarios is not None:
         expected_cards = list(EXPECTED_SCENARIOS)
         actual_cards: list[tuple[str, str, str]] = []
         for attrs, text in inspector.outcome_cards:
             actual_cards.append((attrs.get("data-scenario", ""), attrs.get("data-disposition", ""), _normal_text(text).lower()))
-        validator.require(len(actual_cards) == 7, "index.html outcomes", "must contain exactly seven static outcome cards")
+        validator.require(len(actual_cards) == 7, "technology.html outcomes", "must contain exactly seven static outcome cards")
         for index, expected in enumerate(expected_cards):
             if index >= len(actual_cards):
                 break
             scenario_id, disposition, card_text = actual_cards[index]
-            validator.require((scenario_id, disposition) == expected[:2], "index.html outcomes", f"card {index + 1} differs from canonical identity")
-            validator.require(disposition.lower() in card_text, "index.html outcomes", f"card {scenario_id} lacks disposition text")
-            validator.require(expected[2].replace("-", " ") in card_text, "index.html outcomes", f"card {scenario_id} cause differs from canonical data")
+            validator.require((scenario_id, disposition) == expected[:2], "technology.html outcomes", f"card {index + 1} differs from canonical identity")
+            validator.require(disposition.lower() in card_text, "technology.html outcomes", f"card {scenario_id} lacks disposition text")
+            validator.require(expected[2].replace("-", " ") in card_text, "technology.html outcomes", f"card {scenario_id} cause differs from canonical data")
 
+
+
+def validate_entertainment_home(validator: SiteValidator) -> None:
+    inspector = validator.html.get("index.html")
+    if inspector is None:
+        return
+    visible = _normal_text(" ".join(inspector.visible_text)).lower()
+    for phrase in ("independent interactive entertainment", "ember wayfinder", "in development", "not yet available for public play", "the lantern roads", "human-led and ai-led", "not gameplay"):
+        validator.require(phrase in visible, "entertainment home", f"missing required development boundary: {phrase}")
+    validator.require(inspector.heading_levels and inspector.headings[0][0] == 1 and "shared adventures" in inspector.headings[0][1].lower(), "entertainment home", "must lead with studio entertainment")
+    hrefs = {attrs.get("href") for attrs, _ in inspector.anchors}
+    validator.require("/technology.html" in hrefs and "#wayfinder" in hrefs and "#lantern-roads" in hrefs, "entertainment home", "missing studio or research navigation")
+    validator.require(not any(attrs.get("src") for attrs, _ in inspector.scripts), "entertainment home", "must remain static")
+    for relative, width, height, digest in (
+        ("assets/wayfinder-road.png", 1440, 900, "f90193febf50c8e2dd91efcaacec62ca6c2734f27b84a29b92bc456da6ef0cd9"),
+        ("assets/brand/wayfinder-teaser-card.png", 1200, 630, "28df27e31afc6255202161cdfb0aa2e7469ec75fec2a986a2555176f0a281eea"),
+    ):
+        data = validator.read_bytes(relative)
+        if data is not None:
+            validator.require(data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24 and (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")) == (width, height), relative, "teaser asset format or dimensions differ")
+            validator.require(hashlib.sha256(data).hexdigest() == digest, relative, "teaser asset SHA-256 differs")
 
 def validate_brand_identity(validator: SiteValidator) -> None:
     for relative, (width, height, expected_hash) in EXPECTED_BRAND_PNGS.items():
@@ -1183,6 +1210,8 @@ def validate_brand_identity(validator: SiteValidator) -> None:
 def validate_metadata(validator: SiteValidator) -> None:
     social_url = f"{EXPECTED_ORIGIN}/assets/brand/bytecore-social-card.png"
     social_alt = "ByteCore Media deterministic admission control for AI decisions and agent actions."
+    home_social_url = f"{EXPECTED_ORIGIN}/assets/brand/wayfinder-teaser-card.png"
+    home_social_alt = "Illustrated lantern and mountain road introducing Ember Wayfinder, in development."
     homepage = validator.html.get("index.html")
     if homepage:
         for key in (
@@ -1205,15 +1234,15 @@ def validate_metadata(validator: SiteValidator) -> None:
         validator.require(homepage.meta.get("og:url") == [f"{EXPECTED_ORIGIN}/"], "index.html metadata", "og:url must be canonical")
         validator.require(homepage.meta.get("og:type") == ["website"], "index.html metadata", "og:type must be website")
         validator.require(homepage.meta.get("og:site_name") == ["ByteCore Media LLC"], "index.html metadata", "og:site_name must identify ByteCore Media LLC")
-        validator.require(homepage.meta.get("og:image") == [social_url], "index.html metadata", "og:image must reference the approved social card")
-        validator.require(homepage.meta.get("og:image:width") == ["1731"], "index.html metadata", "og:image width must match the approved social card")
-        validator.require(homepage.meta.get("og:image:height") == ["909"], "index.html metadata", "og:image height must match the approved social card")
-        validator.require(homepage.meta.get("og:image:alt") == [social_alt], "index.html metadata", "og:image alt must be bounded and factual")
+        validator.require(homepage.meta.get("og:image") == [home_social_url], "index.html metadata", "og:image must reference the approved social card")
+        validator.require(homepage.meta.get("og:image:width") == ["1200"], "index.html metadata", "og:image width must match the approved social card")
+        validator.require(homepage.meta.get("og:image:height") == ["630"], "index.html metadata", "og:image height must match the approved social card")
+        validator.require(homepage.meta.get("og:image:alt") == [home_social_alt], "index.html metadata", "og:image alt must be bounded and factual")
         validator.require(homepage.meta.get("twitter:card") == ["summary_large_image"], "index.html metadata", "twitter card must use the approved social card")
         validator.require(homepage.meta.get("twitter:title") == homepage.meta.get("og:title"), "index.html metadata", "twitter title must match the Open Graph title")
         validator.require(homepage.meta.get("twitter:description") == homepage.meta.get("og:description"), "index.html metadata", "twitter description must match the Open Graph description")
-        validator.require(homepage.meta.get("twitter:image") == [social_url], "index.html metadata", "twitter image must reference the approved social card")
-        validator.require(homepage.meta.get("twitter:image:alt") == [social_alt], "index.html metadata", "twitter image alt must be bounded and factual")
+        validator.require(homepage.meta.get("twitter:image") == [home_social_url], "index.html metadata", "twitter image must reference the approved social card")
+        validator.require(homepage.meta.get("twitter:image:alt") == [home_social_alt], "index.html metadata", "twitter image alt must be bounded and factual")
         json_ld = [content for attrs, content in homepage.scripts if attrs.get("type") == "application/ld+json"]
         validator.require(len(json_ld) == 1, "index.html metadata", "must contain one JSON-LD document")
         if len(json_ld) == 1:
@@ -1235,6 +1264,9 @@ def validate_metadata(validator: SiteValidator) -> None:
                     validator.require(organization.get("logo") == f"{EXPECTED_ORIGIN}/assets/brand/bytecore-icon.png", "index.html metadata", "Organization logo must reference the canonical icon")
 
     for relative, expected in EXPECTED_CANONICALS.items():
+        page_social_url = home_social_url if relative == "index.html" else social_url
+        page_social_alt = home_social_alt if relative == "index.html" else social_alt
+        width, height = ("1200", "630") if relative == "index.html" else ("1731", "909")
         inspector = validator.html.get(relative)
         if inspector:
             validator.require(inspector.canonicals == [expected], relative, f"canonical URL must be {expected}")
@@ -1243,13 +1275,13 @@ def validate_metadata(validator: SiteValidator) -> None:
             validator.require(inspector.meta.get("og:type") == ["website"], relative, "og:type must be website")
             validator.require(inspector.meta.get("og:site_name") == ["ByteCore Media LLC"], relative, "og:site_name must identify ByteCore Media LLC")
             validator.require(inspector.meta.get("og:url") == [expected], relative, "og:url must match the canonical URL")
-            validator.require(inspector.meta.get("og:image") == [social_url], relative, "og:image must reference the approved social card")
-            validator.require(inspector.meta.get("og:image:width") == ["1731"] and inspector.meta.get("og:image:height") == ["909"], relative, "social image dimensions must match the approved social card")
-            validator.require(inspector.meta.get("og:image:alt") == [social_alt], relative, "social image alt must be bounded and factual")
+            validator.require(inspector.meta.get("og:image") == [page_social_url], relative, "og:image must reference the approved social card")
+            validator.require(inspector.meta.get("og:image:width") == [width] and inspector.meta.get("og:image:height") == [height], relative, "social image dimensions must match the approved social card")
+            validator.require(inspector.meta.get("og:image:alt") == [page_social_alt], relative, "social image alt must be bounded and factual")
             validator.require(inspector.meta.get("twitter:card") == ["summary_large_image"], relative, "twitter card must use the approved social card")
             validator.require(inspector.meta.get("twitter:title") == inspector.meta.get("og:title"), relative, "twitter title must match the Open Graph title")
             validator.require(inspector.meta.get("twitter:description") == inspector.meta.get("og:description"), relative, "twitter description must match the Open Graph description")
-            validator.require(inspector.meta.get("twitter:image") == [social_url] and inspector.meta.get("twitter:image:alt") == [social_alt], relative, "twitter image metadata must reference the approved social card")
+            validator.require(inspector.meta.get("twitter:image") == [page_social_url] and inspector.meta.get("twitter:image:alt") == [page_social_alt], relative, "twitter image metadata must reference the approved social card")
 
     robots = validator.read_text("robots.txt")
     if robots is not None:
@@ -1415,7 +1447,8 @@ def validate_site(root: Path) -> list[str]:
     validate_css_and_accessibility(validator)
     validate_javascript(validator)
     validate_demo_html_binding(validator, scenarios)
-    validate_homepage(validator, scenarios)
+    validate_technology_page(validator, scenarios)
+    validate_entertainment_home(validator)
     validate_brand_identity(validator)
     validate_metadata(validator)
     validate_public_content(validator)

@@ -8,7 +8,7 @@ import shutil
 import tempfile
 import unittest
 
-from scripts.validate_site import validate_site
+from scripts.validate_site import EXPECTED_DEMO_FILES, EXPECTED_EMBER_PNGS, validate_site
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -47,16 +47,43 @@ class SiteValidatorTests(unittest.TestCase):
             path.write_bytes(path.read_bytes() + b"\x00")
             self.assert_failure(root, "teaser asset SHA-256 differs")
 
+    def test_each_ember_asset_is_pinned(self) -> None:
+        for relative in EXPECTED_EMBER_PNGS:
+            with self.subTest(asset=relative), self.site_copy() as root:
+                path = root / relative
+                path.write_bytes(path.read_bytes() + b"\x00")
+                self.assert_failure(root, "Ember asset SHA-256 differs")
+
+    def test_hero_disclosure_cannot_be_replaced_by_a_disclosure_elsewhere(self) -> None:
+        with self.site_copy() as root:
+            path = root / "index.html"
+            path.write_text(path.read_text(encoding="utf-8").replace("Concept art · Not gameplay", "Artwork preview", 1), encoding="utf-8", newline="\n")
+            self.assert_failure(root, "hero must retain its live development and concept-art disclosure")
+
+    def test_meet_ember_must_remain_a_named_focusable_section(self) -> None:
+        for before, after in [('aria-labelledby="ember-title"', 'aria-label="Ember"'), ('id="meet-ember" aria-labelledby="ember-title" tabindex="-1"', 'id="meet-ember" aria-labelledby="ember-title"')]:
+            with self.subTest(mutation=before), self.site_copy() as root:
+                path = root / "index.html"
+                path.write_text(path.read_text(encoding="utf-8").replace(before, after, 1), encoding="utf-8", newline="\n")
+                self.assert_failure(root, "must retain the accessible Meet Ember section")
+
+    def test_social_mockup_cannot_replace_the_text_free_hero(self) -> None:
+        with self.site_copy() as root:
+            path = root / "index.html"
+            path.write_text(path.read_text(encoding="utf-8").replace('class="hero-image" src="/assets/ember-hero.png"', 'class="hero-image" src="/assets/brand/ember-social-card.png"', 1), encoding="utf-8", newline="\n")
+            self.assert_failure(root, "hero must use the text-free Ember artwork")
+
     def test_cname_byte_change_is_rejected(self) -> None:
         with self.site_copy() as root:
             (root / "CNAME").write_bytes(b"bytecoremedia.com\n")
             self.assert_failure(root, "CNAME: bytes must remain exactly")
 
     def test_demo_byte_tampering_is_rejected(self) -> None:
-        with self.site_copy() as root:
-            path = root / "demo" / "assets" / "site.css"
-            path.write_bytes(path.read_bytes() + b"\n")
-            self.assert_failure(root, "SHA-256 differs from accepted bundle")
+        for relative in EXPECTED_DEMO_FILES:
+            with self.subTest(asset=relative), self.site_copy() as root:
+                path = root / "demo" / relative
+                path.write_bytes(path.read_bytes() + b"\n")
+                self.assert_failure(root, "SHA-256 differs from accepted bundle")
 
     def test_brand_asset_tampering_is_rejected(self) -> None:
         with self.site_copy() as root:
@@ -82,7 +109,7 @@ class SiteValidatorTests(unittest.TestCase):
             homepage = root / "index.html"
             text = homepage.read_text(encoding="utf-8")
             homepage.write_text(
-                text.replace('content="https://bytecoremedia.com/assets/brand/wayfinder-teaser-card.png"', 'content="https://example.invalid/social.png"', 1),
+                text.replace('content="https://bytecoremedia.com/assets/brand/ember-social-card.png"', 'content="https://example.invalid/social.png"', 1),
                 encoding="utf-8",
                 newline="\n",
             )

@@ -35,10 +35,19 @@ class SiteValidatorTests(unittest.TestCase):
     def test_current_site_is_the_valid_baseline(self) -> None:
         self.assertEqual(validate_site(REPOSITORY_ROOT), [])
 
+    def mutate_text(self, root: Path, relative: str, before: str, after: str) -> None:
+        path = root / relative
+        content = path.read_text(encoding="utf-8")
+        self.assertIn(before, content, "mutation must target the accepted page")
+        path.write_text(content.replace(before, after, 1), encoding="utf-8", newline="\n")
+
     def test_wayfinder_development_boundary_is_rejected_when_removed(self) -> None:
         with self.site_copy() as root:
-            path = root / "index.html"
-            path.write_text(path.read_text(encoding="utf-8").replace("not yet available for public play", "available for public play"), encoding="utf-8", newline="\n")
+            path = root / "wayfinder.html"
+            content = path.read_text(encoding="utf-8")
+            self.assertIn("AI game master · In development", content)
+            path.write_text(content.replace("In development", "Available now").replace("in development", "available now"),
+                            encoding="utf-8", newline="\n")
             self.assert_failure(root, "missing required development boundary")
 
     def test_wayfinder_art_tampering_is_rejected(self) -> None:
@@ -54,24 +63,46 @@ class SiteValidatorTests(unittest.TestCase):
                 path.write_bytes(path.read_bytes() + b"\x00")
                 self.assert_failure(root, "Ember asset SHA-256 differs")
 
-    def test_hero_disclosure_cannot_be_replaced_by_a_disclosure_elsewhere(self) -> None:
+    def test_teaser_disclosure_must_be_visible_in_the_hero(self) -> None:
         with self.site_copy() as root:
-            path = root / "index.html"
-            path.write_text(path.read_text(encoding="utf-8").replace("Concept art · Not gameplay", "Artwork preview", 1), encoding="utf-8", newline="\n")
-            self.assert_failure(root, "hero must retain its live development and concept-art disclosure")
+            self.mutate_text(root, "index.html", "Not a gameplay recording", "Studio footage")
+            self.assert_failure(root, "teaser disclosure must appear in the opening section")
 
     def test_meet_ember_must_remain_a_named_focusable_section(self) -> None:
-        for before, after in [('aria-labelledby="ember-title"', 'aria-label="Ember"'), ('id="meet-ember" aria-labelledby="ember-title" tabindex="-1"', 'id="meet-ember" aria-labelledby="ember-title"')]:
+        for before, after in [('aria-labelledby="invitation-title"', 'aria-label="Ember"'),
+                              ('aria-labelledby="invitation-title" tabindex="-1"', 'aria-labelledby="invitation-title"')]:
             with self.subTest(mutation=before), self.site_copy() as root:
-                path = root / "index.html"
-                path.write_text(path.read_text(encoding="utf-8").replace(before, after, 1), encoding="utf-8", newline="\n")
+                self.mutate_text(root, "wayfinder.html", before, after)
                 self.assert_failure(root, "must retain the accessible Meet Ember section")
 
-    def test_social_mockup_cannot_replace_the_text_free_hero(self) -> None:
+    def test_social_mockup_cannot_replace_the_home_hero(self) -> None:
         with self.site_copy() as root:
-            path = root / "index.html"
-            path.write_text(path.read_text(encoding="utf-8").replace('class="hero-image" src="/assets/ember-hero.png"', 'class="hero-image" src="/assets/brand/ember-social-card.png"', 1), encoding="utf-8", newline="\n")
-            self.assert_failure(root, "hero must use the text-free Ember artwork")
+            self.mutate_text(root, "index.html", 'src="assets/hearthcross.webp"', 'src="/assets/brand/ember-social-card.png"')
+            self.assert_failure(root, "hero must use the Hearthcross artwork")
+
+    def test_open_question_cannot_reintroduce_a_menu(self) -> None:
+        with self.site_copy() as root:
+            self.mutate_text(root, "lantern-roads.html", "What do you do?</p>",
+                             'What do you do?</p><details><summary>Select an answer</summary></details>')
+            self.assert_failure(root, "without preset choices")
+
+    def test_public_movie_and_caption_bytes_and_bindings_are_required(self) -> None:
+        for filename in ("road-one-teaser.mp4", "teaser-en.vtt"):
+            with self.subTest(file=filename), self.site_copy() as root:
+                with (root / "assets" / filename).open("ab") as stream:
+                    stream.write(b"\n")
+                self.assert_failure(root, "studio media SHA-256 differs")
+        with self.site_copy() as root:
+            self.mutate_text(root, "lantern-roads.html", 'kind="captions"', 'kind="metadata"')
+            self.assert_failure(root, "approved movie and English captions")
+
+    def test_private_review_page_or_unplayable_fallback_is_rejected(self) -> None:
+        with self.site_copy() as root:
+            (root / "project-note.html").write_text("<p>Project note</p>", encoding="utf-8")
+            self.assert_failure(root, "unexpected file outside the closed public-site inventory")
+        with self.site_copy() as root:
+            self.mutate_text(root, "index.html", 'href="lantern-roads.html#film"', 'href="#projects"')
+            self.assert_failure(root, "missing player link with working no-JavaScript fallback")
 
     def test_cname_byte_change_is_rejected(self) -> None:
         with self.site_copy() as root:

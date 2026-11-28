@@ -87,6 +87,10 @@ EXPECTED_SOCIAL_CARD = (
     909,
     "67f1e698fa498fa9985c32a0a1dd5e6d28c0c3671fef4f6cdd1eb58de0f4ce5e",
 )
+EXPECTED_EMBER_PNGS = {
+    "assets/ember-hero.png": (1672, 941, "3a885db7d000b793e196973dfd3dc47ca079ea7e80d28592bbe78d740171745a"),
+    "assets/brand/ember-social-card.png": (1731, 909, "3b68097d20d3c6625bbb3b2d539ae1dc39ada4f744f18b34dc219e958b3a4a78"),
+}
 EXPECTED_FAVICON_SHA256 = "7fd05d6d3de068d62ae58515e528765f6d54d05630d5500ef8f34273afb2f04b"
 EXPECTED_SCENARIOS: tuple[tuple[str, str, str], ...] = (
     ("allow", "ALLOW", "admissible-candidate-and-satisfied-bounded-authority"),
@@ -112,6 +116,8 @@ REQUIRED_PATHS = {
     "assets/entertainment.css",
     "assets/wayfinder-road.png",
     "assets/brand/wayfinder-teaser-card.png",
+    "assets/ember-hero.png",
+    "assets/brand/ember-social-card.png",
     "technology.html",
     "bytecore-deterministic-governance-spine.html",
     "demo/README.txt",
@@ -245,6 +251,8 @@ class HTMLInspector(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.relative_path = relative_path
         self.ids: list[str] = []
+        self.elements: list[tuple[str, dict[str, str]]] = []
+        self.development_note: str = ""
         self.references: list[tuple[str, str, str, dict[str, str]]] = []
         self.aria_references: list[tuple[str, str]] = []
         self.meta: dict[str, list[str]] = {}
@@ -277,6 +285,7 @@ class HTMLInspector(HTMLParser):
         if len(names) != len(set(names)):
             self.duplicate_attributes.append(tag)
         attributes = {name.lower(): value or "" for name, value in attrs}
+        self.elements.append((tag, attributes))
         self.tag_starts[tag] = self.tag_starts.get(tag, 0) + 1
         if tag in STRUCTURAL_ELEMENTS:
             self._structural_stack.append(tag)
@@ -345,6 +354,8 @@ class HTMLInspector(HTMLParser):
             capture_kind = tag
         elif re.fullmatch(r"h[1-6]", tag):
             capture_kind = "heading"
+        elif attributes.get("id") == "development-note":
+            capture_kind = "development-note"
         if capture_kind:
             self._captures.append(
                 {"tag": tag, "kind": capture_kind, "attrs": attributes, "text": []}
@@ -383,6 +394,8 @@ class HTMLInspector(HTMLParser):
                 level = int(tag[1])
                 self.heading_levels.append(level)
                 self.headings.append((level, text))
+            elif kind == "development-note":
+                self.development_note = _normal_text(text).lower()
             break
 
         if tag in STRUCTURAL_ELEMENTS:
@@ -1067,12 +1080,34 @@ def validate_entertainment_home(validator: SiteValidator) -> None:
     if inspector is None:
         return
     visible = _normal_text(" ".join(inspector.visible_text)).lower()
-    for phrase in ("independent interactive entertainment", "ember wayfinder", "in development", "not yet available for public play", "the lantern roads", "human-led and ai-led", "not gameplay"):
+    for phrase in ("independent interactive entertainment", "ember wayfinder", "in development", "not yet available for public play", "the lantern roads", "human-led and ai-led", "not gameplay", "concept art", "not gameplay or actual game graphics"):
         validator.require(phrase in visible, "entertainment home", f"missing required development boundary: {phrase}")
-    validator.require(inspector.heading_levels and inspector.headings[0][0] == 1 and "shared adventures" in inspector.headings[0][1].lower(), "entertainment home", "must lead with studio entertainment")
+    validator.require(inspector.headings and inspector.headings[0][0] == 1 and _normal_text(inspector.headings[0][1]).lower() == "ember wayfinder", "entertainment home", "must lead with the live Ember Wayfinder heading")
     hrefs = {attrs.get("href") for attrs, _ in inspector.anchors}
     validator.require("/technology.html" in hrefs and "#wayfinder" in hrefs and "#lantern-roads" in hrefs, "entertainment home", "missing studio or research navigation")
     validator.require(not any(attrs.get("src") for attrs, _ in inspector.scripts), "entertainment home", "must remain static")
+    validator.require(
+        any(tag == "section" and attrs.get("id") == "meet-ember" and attrs.get("aria-labelledby") == "ember-title" and attrs.get("tabindex") == "-1" for tag, attrs in inspector.elements)
+        and (2, "Meet Ember.") in inspector.headings
+        and any(attrs.get("href") == "#meet-ember" and _normal_text(label) == "Meet Ember" for attrs, label in inspector.anchors),
+        "entertainment home", "must retain the accessible Meet Ember section and live navigation",
+    )
+    validator.require(
+        any(tag == "section" and attrs.get("aria-labelledby") == "hero-title" and attrs.get("aria-describedby") == "development-note" for tag, attrs in inspector.elements)
+        and all(phrase in inspector.development_note for phrase in ("in development", "concept art", "not gameplay")),
+        "entertainment home", "hero must retain its live development and concept-art disclosure",
+    )
+    hero_images = [attrs for tag, attrs in inspector.elements if tag == "img" and "hero-image" in attrs.get("class", "").split()]
+    validator.require(
+        len(hero_images) == 1 and hero_images[0].get("src") == "/assets/ember-hero.png"
+        and len(hero_images[0].get("alt", "")) >= 30 and hero_images[0].get("aria-hidden") != "true",
+        "entertainment home", "hero must use the text-free Ember artwork with meaningful alt text",
+    )
+    for relative, (width, height, digest) in EXPECTED_EMBER_PNGS.items():
+        data = validator.read_bytes(relative)
+        if data is not None:
+            validator.require(data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24 and (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")) == (width, height), relative, "Ember asset format or dimensions differ")
+            validator.require(hashlib.sha256(data).hexdigest() == digest, relative, "Ember asset SHA-256 differs")
     for relative, width, height, digest in (
         ("assets/wayfinder-road.png", 1440, 900, "f90193febf50c8e2dd91efcaacec62ca6c2734f27b84a29b92bc456da6ef0cd9"),
         ("assets/brand/wayfinder-teaser-card.png", 1200, 630, "28df27e31afc6255202161cdfb0aa2e7469ec75fec2a986a2555176f0a281eea"),
@@ -1210,8 +1245,8 @@ def validate_brand_identity(validator: SiteValidator) -> None:
 def validate_metadata(validator: SiteValidator) -> None:
     social_url = f"{EXPECTED_ORIGIN}/assets/brand/bytecore-social-card.png"
     social_alt = "ByteCore Media deterministic admission control for AI decisions and agent actions."
-    home_social_url = f"{EXPECTED_ORIGIN}/assets/brand/wayfinder-teaser-card.png"
-    home_social_alt = "Illustrated lantern and mountain road introducing Ember Wayfinder, in development."
+    home_social_url = f"{EXPECTED_ORIGIN}/assets/brand/ember-social-card.png"
+    home_social_alt = "Ember with copper hair, freckles, vivid green eyes and a warm smile. In development. Concept art, not gameplay."
     homepage = validator.html.get("index.html")
     if homepage:
         for key in (
@@ -1235,8 +1270,8 @@ def validate_metadata(validator: SiteValidator) -> None:
         validator.require(homepage.meta.get("og:type") == ["website"], "index.html metadata", "og:type must be website")
         validator.require(homepage.meta.get("og:site_name") == ["ByteCore Media LLC"], "index.html metadata", "og:site_name must identify ByteCore Media LLC")
         validator.require(homepage.meta.get("og:image") == [home_social_url], "index.html metadata", "og:image must reference the approved social card")
-        validator.require(homepage.meta.get("og:image:width") == ["1200"], "index.html metadata", "og:image width must match the approved social card")
-        validator.require(homepage.meta.get("og:image:height") == ["630"], "index.html metadata", "og:image height must match the approved social card")
+        validator.require(homepage.meta.get("og:image:width") == ["1731"], "index.html metadata", "og:image width must match the approved social card")
+        validator.require(homepage.meta.get("og:image:height") == ["909"], "index.html metadata", "og:image height must match the approved social card")
         validator.require(homepage.meta.get("og:image:alt") == [home_social_alt], "index.html metadata", "og:image alt must be bounded and factual")
         validator.require(homepage.meta.get("twitter:card") == ["summary_large_image"], "index.html metadata", "twitter card must use the approved social card")
         validator.require(homepage.meta.get("twitter:title") == homepage.meta.get("og:title"), "index.html metadata", "twitter title must match the Open Graph title")
@@ -1266,7 +1301,7 @@ def validate_metadata(validator: SiteValidator) -> None:
     for relative, expected in EXPECTED_CANONICALS.items():
         page_social_url = home_social_url if relative == "index.html" else social_url
         page_social_alt = home_social_alt if relative == "index.html" else social_alt
-        width, height = ("1200", "630") if relative == "index.html" else ("1731", "909")
+        width, height = ("1731", "909")
         inspector = validator.html.get(relative)
         if inspector:
             validator.require(inspector.canonicals == [expected], relative, f"canonical URL must be {expected}")

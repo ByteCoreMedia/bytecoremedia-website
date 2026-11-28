@@ -9,6 +9,9 @@
 *.txt text eol=lf
 *.xml text eol=lf
 *.yml text eol=lf
+*.vtt text eol=lf
+*.mp4 -text
+*.webp -text
 
 # Preserve the exact custom-domain bytes, including the intentional lack of a newline.
 CNAME -text

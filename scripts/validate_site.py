@@ -92,6 +92,19 @@ EXPECTED_EMBER_PNGS = {
     "assets/brand/ember-social-card.png": (1731, 909, "3b68097d20d3c6625bbb3b2d539ae1dc39ada4f744f18b34dc219e958b3a4a78"),
 }
 EXPECTED_FAVICON_SHA256 = "7fd05d6d3de068d62ae58515e528765f6d54d05630d5500ef8f34273afb2f04b"
+STUDIO_PAGES = {"index.html", "wayfinder.html", "lantern-roads.html", "studio.html"}
+STUDIO_PLAYER_PAGES = {"index.html", "lantern-roads.html"}
+STUDIO_MEDIA_SHA256 = {
+    "assets/ember-780.webp": "379d717477792fb10123bc298f8f14cb9100d00ab1fc809049b5c6fb39a39305",
+    "assets/ember.webp": "4d4736bb64b3a460647c16fd5e0671273b4650cebe9d570b48d52735ab6f6e4b",
+    "assets/game-table.webp": "0fb92797166401bc5b3e5757e3d8129ed801ea9c11144d859c68c43c0a77e9fa",
+    "assets/hearthcross-800.webp": "d22bd57c8ed6ba977ec6a6c5a1b9332b3f79d672405d8ff097b2b1838d97e67d",
+    "assets/hearthcross.webp": "c392e7a0c53b6d6d1624f8dd38a266263872a98d16329350d552168c5fd14a65",
+    "assets/outer-gorge-760.webp": "30ccca0a647ec743cd21ffd77c5fabb59bb02ec2c6fb3b6987ea3e48e6caf984",
+    "assets/outer-gorge-wide.webp": "8e916b71146523b04270d2f847c01f7de415b93fcb59759275064aa0216840f9",
+    "assets/road-one-teaser.mp4": "d30ae674db19acce8ea06b56c73b2f0993b130db8d37eae85b2dafc3faf836f7",
+    "assets/teaser-en.vtt": "85a15150435b3876707da2488cbba9a9de4ac317ec23c0ff4caf819d3ab7c842",
+}
 EXPECTED_SCENARIOS: tuple[tuple[str, str, str], ...] = (
     ("allow", "ALLOW", "admissible-candidate-and-satisfied-bounded-authority"),
     ("review", "REVIEW", "consequence-owned-by-human-review"),
@@ -119,6 +132,11 @@ REQUIRED_PATHS = {
     "assets/ember-hero.png",
     "assets/brand/ember-social-card.png",
     "technology.html",
+    "wayfinder.html",
+    "lantern-roads.html",
+    "studio.html",
+    "assets/studio.js",
+    *STUDIO_MEDIA_SHA256,
     "bytecore-deterministic-governance-spine.html",
     "demo/README.txt",
     "demo/assets/demo.js",
@@ -139,6 +157,7 @@ REQUIRED_PATHS = {
 }
 EXPECTED_SITEMAP_URLS = {
     f"{EXPECTED_ORIGIN}/",
+    *{f"{EXPECTED_ORIGIN}/{page}" for page in STUDIO_PAGES - {"index.html"}},
     f"{EXPECTED_ORIGIN}/technology.html",
     f"{EXPECTED_ORIGIN}/demo/",
     f"{EXPECTED_ORIGIN}/spine.html",
@@ -146,6 +165,7 @@ EXPECTED_SITEMAP_URLS = {
 }
 EXPECTED_CANONICALS = {
     "index.html": f"{EXPECTED_ORIGIN}/",
+    **{page: f"{EXPECTED_ORIGIN}/{page}" for page in STUDIO_PAGES - {"index.html"}},
     "technology.html": f"{EXPECTED_ORIGIN}/technology.html",
     "spine.html": f"{EXPECTED_ORIGIN}/spine.html",
     "bytecore-deterministic-governance-spine.html": (
@@ -160,6 +180,7 @@ ALLOWED_ACTIONS = {
     "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
 }
 EXPECTED_JAVASCRIPT_SHA256 = {
+    "assets/studio.js": "d51935de6b4db2ae89479eb92a9657ebdb27380ef82edf76ed74a5b8b6f74032",
     "demo/assets/demo.js": "ff4f2ae5eb1549ba9626207c229fde7990c195bf3bf63e2d4d0472a5542e7155",
 }
 EXPECTED_WORKFLOW_SHA256 = "34206fe6116f428da7ae72d713f113c3ae3261dd833682fe246ca32b8df68c1b"
@@ -194,7 +215,7 @@ STRUCTURAL_ELEMENTS = {
     "script",
     "style",
 }
-PUBLIC_TEXT_SUFFIXES = {".css", ".html", ".js", ".json", ".md", ".txt", ".webmanifest", ".xml"}
+PUBLIC_TEXT_SUFFIXES = {".css", ".html", ".js", ".json", ".md", ".txt", ".vtt", ".webmanifest", ".xml"}
 MAX_SAFE_JSON_INTEGER = 9_007_199_254_740_991
 
 
@@ -252,7 +273,8 @@ class HTMLInspector(HTMLParser):
         self.relative_path = relative_path
         self.ids: list[str] = []
         self.elements: list[tuple[str, dict[str, str]]] = []
-        self.development_note: str = ""
+        self.sections: dict[str, tuple[str, list[tuple[str, dict[str, str]]]]] = {}
+        self.players: list[tuple[dict[str, str], list[tuple[str, dict[str, str]]]]] = []
         self.references: list[tuple[str, str, str, dict[str, str]]] = []
         self.aria_references: list[tuple[str, str]] = []
         self.meta: dict[str, list[str]] = {}
@@ -286,6 +308,9 @@ class HTMLInspector(HTMLParser):
             self.duplicate_attributes.append(tag)
         attributes = {name.lower(): value or "" for name, value in attrs}
         self.elements.append((tag, attributes))
+        for capture in self._captures:
+            if capture["kind"] in {"section", "video"}:
+                capture["elements"].append((tag, attributes))
         self.tag_starts[tag] = self.tag_starts.get(tag, 0) + 1
         if tag in STRUCTURAL_ELEMENTS:
             self._structural_stack.append(tag)
@@ -354,11 +379,11 @@ class HTMLInspector(HTMLParser):
             capture_kind = tag
         elif re.fullmatch(r"h[1-6]", tag):
             capture_kind = "heading"
-        elif attributes.get("id") == "development-note":
-            capture_kind = "development-note"
+        elif tag in {"section", "video"}:
+            capture_kind = tag
         if capture_kind:
             self._captures.append(
-                {"tag": tag, "kind": capture_kind, "attrs": attributes, "text": []}
+                {"tag": tag, "kind": capture_kind, "attrs": attributes, "text": [], "elements": []}
             )
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -394,8 +419,12 @@ class HTMLInspector(HTMLParser):
                 level = int(tag[1])
                 self.heading_levels.append(level)
                 self.headings.append((level, text))
-            elif kind == "development-note":
-                self.development_note = _normal_text(text).lower()
+            elif kind == "section":
+                key = capture["attrs"].get("id") or capture["attrs"].get("aria-labelledby")
+                if key:
+                    self.sections[key] = (_normal_text(text), capture["elements"])
+            elif kind == "video":
+                self.players.append((capture["attrs"], capture["elements"]))
             break
 
         if tag in STRUCTURAL_ELEMENTS:
@@ -900,7 +929,7 @@ def validate_css_and_accessibility(validator: SiteValidator) -> None:
         validator.require("@media" in lowered, relative, "page styles must contain responsive media rules")
         if re.search(r"\b[0-9a-f]{64}\b", " ".join(inspector.visible_text), flags=re.IGNORECASE):
             validator.require("overflow-wrap" in lowered or "word-break" in lowered, relative, "long digests require wrapping")
-        if any(attrs.get("src") for attrs, _ in inspector.scripts):
+        if relative not in STUDIO_PLAYER_PAGES and any(attrs.get("src") for attrs, _ in inspector.scripts):
             validator.require(bool(_normal_text(" ".join(inspector.noscript_text))), relative, "scripted pages require meaningful no-JavaScript content")
 
         variables = {name: value.lower() for name, value in re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\b", combined)}
@@ -1075,34 +1104,98 @@ def validate_technology_page(validator: SiteValidator, scenarios: dict[str, obje
 
 
 
-def validate_entertainment_home(validator: SiteValidator) -> None:
-    inspector = validator.html.get("index.html")
-    if inspector is None:
-        return
-    visible = _normal_text(" ".join(inspector.visible_text)).lower()
-    for phrase in ("independent interactive entertainment", "ember wayfinder", "in development", "not yet available for public play", "the lantern roads", "human-led and ai-led", "not gameplay", "concept art", "not gameplay or actual game graphics"):
-        validator.require(phrase in visible, "entertainment home", f"missing required development boundary: {phrase}")
-    validator.require(inspector.headings and inspector.headings[0][0] == 1 and _normal_text(inspector.headings[0][1]).lower() == "ember wayfinder", "entertainment home", "must lead with the live Ember Wayfinder heading")
-    hrefs = {attrs.get("href") for attrs, _ in inspector.anchors}
-    validator.require("/technology.html" in hrefs and "#wayfinder" in hrefs and "#lantern-roads" in hrefs, "entertainment home", "missing studio or research navigation")
-    validator.require(not any(attrs.get("src") for attrs, _ in inspector.scripts), "entertainment home", "must remain static")
+def validate_teaser(validator: SiteValidator, page: str, inspector: HTMLInspector) -> None:
+    """Qualify the public cut, accessible controls, captions and script-free action."""
+    players = inspector.players
+    controls, elements = players[0] if len(players) == 1 else ({}, [])
     validator.require(
-        any(tag == "section" and attrs.get("id") == "meet-ember" and attrs.get("aria-labelledby") == "ember-title" and attrs.get("tabindex") == "-1" for tag, attrs in inspector.elements)
-        and (2, "Meet Ember.") in inspector.headings
-        and any(attrs.get("href") == "#meet-ember" and _normal_text(label) == "Meet Ember" for attrs, label in inspector.anchors),
-        "entertainment home", "must retain the accessible Meet Ember section and live navigation",
+        len(players) == 1 and {"controls", "playsinline"} <= controls.keys()
+        and controls.get("preload") == "none" and "autoplay" not in controls,
+        page, "public film must play on demand with native controls",
     )
     validator.require(
-        any(tag == "section" and attrs.get("aria-labelledby") == "hero-title" and attrs.get("aria-describedby") == "development-note" for tag, attrs in inspector.elements)
-        and all(phrase in inspector.development_note for phrase in ("in development", "concept art", "not gameplay")),
-        "entertainment home", "hero must retain its live development and concept-art disclosure",
+        any(tag == "source" and attrs.get("src", "").lstrip("/") == "assets/road-one-teaser.mp4"
+            and attrs.get("type") == "video/mp4" for tag, attrs in elements)
+        and any(tag == "track" and attrs.get("src", "").lstrip("/") == "assets/teaser-en.vtt"
+                and attrs.get("kind") == "captions" and attrs.get("srclang") == "en" for tag, attrs in elements),
+        page, "teaser requires the approved movie and English captions",
     )
-    hero_images = [attrs for tag, attrs in inspector.elements if tag == "img" and "hero-image" in attrs.get("class", "").split()]
-    validator.require(
-        len(hero_images) == 1 and hero_images[0].get("src") == "/assets/ember-hero.png"
-        and len(hero_images[0].get("alt", "")) >= 30 and hero_images[0].get("aria-hidden") != "true",
-        "entertainment home", "hero must use the text-free Ember artwork with meaningful alt text",
-    )
+    links = {(attrs.get("href", "").lstrip("/"), _normal_text(label).lower())
+             for attrs, label in inspector.anchors if "data-watch" in attrs}
+    for attrs, _ in inspector.anchors:
+        if "data-watch" in attrs:
+            validator.require(bool(attrs.get("aria-describedby")), page, "teaser action must identify its disclosure")
+    fallback = "lantern-roads.html#film" if page == "index.html" else "assets/road-one-teaser.mp4"
+    validator.require((fallback, "watch the teaser") in links, page, "missing player link with working no-JavaScript fallback")
+
+
+def validate_studio(validator: SiteValidator) -> None:
+    for relative, digest in STUDIO_MEDIA_SHA256.items():
+        data = validator.read_bytes(relative)
+        if data is not None:
+            validator.require(hashlib.sha256(data).hexdigest() == digest, relative, "studio media SHA-256 differs")
+
+    for page in sorted(STUDIO_PAGES):
+        inspector = validator.html.get(page)
+        if inspector is None:
+            continue
+        source = (validator.read_text(page) or "").lower()
+        for phrase in ("private studio", "private project note", "private review", "project-note.html"):
+            validator.require(phrase not in source, page, "contains private-review material")
+        script_paths = [attrs["src"].lstrip("/") for attrs, _ in inspector.scripts if attrs.get("src")]
+        allowed = ["assets/studio.js"] if page in STUDIO_PLAYER_PAGES else []
+        validator.require(script_paths == allowed, page, "unexpected studio script inventory")
+        validator.require(
+            not any("noindex" in value.lower() for value in inspector.meta.get("robots", [])),
+            page, "public pages must remain indexable",
+        )
+        if page in STUDIO_PLAYER_PAGES:
+            validate_teaser(validator, page, inspector)
+
+    home = validator.html.get("index.html")
+    if home:
+        text = _normal_text(" ".join(home.visible_text)).lower()
+        for phrase in ("entertainment & software studio", "ember wayfinder", "ai game master",
+                       "the lantern roads", "human game masters", "in development"):
+            validator.require(phrase in text, "studio home", f"missing studio or product description: {phrase}")
+        heading = [(level, _normal_text(title)) for level, title in home.headings if level == 1]
+        validator.require(heading == [(1, "Original adventures. A new way to play.")], "studio home", "studio headline differs")
+        legacy_ids = {"meet-ember", "wayfinder", "lantern-roads", "studio", "contact", "authority", "proof", "architecture"}
+        validator.require(legacy_ids <= set(home.ids), "studio home", "must retain existing homepage bookmarks")
+        hrefs = {attrs.get("href", "").lstrip("/") for attrs, _ in home.anchors}
+        validator.require({"wayfinder.html", "lantern-roads.html", "studio.html", "technology.html"} <= hrefs,
+                          "studio home", "missing studio or research navigation")
+        hero, elements = home.sections.get("hero-title", ("", []))
+        images = [attrs for tag, attrs in elements if tag == "img" and attrs.get("src", "").endswith("hearthcross.webp")]
+        validator.require(len(images) == 1 and bool(images[0].get("alt", "").strip()),
+                          "studio home", "hero must use the Hearthcross artwork with meaningful alt text")
+        validator.require("dramatized" in hero.lower() and "not a gameplay recording" in hero.lower(),
+                          "studio home", "teaser disclosure must appear in the opening section")
+
+    wayfinder = validator.html.get("wayfinder.html")
+    if wayfinder:
+        visible = _normal_text(" ".join(wayfinder.visible_text)).lower()
+        validator.require("ai game master" in visible and "in development" in visible,
+                          "wayfinder.html", "missing required development boundary")
+        invitation, _ = wayfinder.sections.get("meet-ember", ("", []))
+        validator.require(
+            any(tag == "section" and attrs.get("id") == "meet-ember" and
+                attrs.get("aria-labelledby") in wayfinder.ids and attrs.get("tabindex") == "-1"
+                for tag, attrs in wayfinder.elements)
+            and any(attrs.get("href") == "#meet-ember" and _normal_text(label) == "Meet Ember"
+                    for attrs, label in wayfinder.anchors)
+            and "Pull up a chair." in invitation and "What did you have in mind?" in invitation,
+            "wayfinder.html", "must retain the accessible Meet Ember section and its invitation",
+        )
+
+    roads = validator.html.get("lantern-roads.html")
+    if roads:
+        scene, elements = roads.sections.get("crossing", ("", []))
+        validator.require(
+            "I paid that ferryman this morning" in scene and scene.endswith("What do you do?")
+            and all(tag not in {"a", "button", "details", "input", "select", "textarea"} for tag, _ in elements),
+            "lantern-roads.html", "the ferry scene must end on its open question without preset choices",
+        )
     for relative, (width, height, digest) in EXPECTED_EMBER_PNGS.items():
         data = validator.read_bytes(relative)
         if data is not None:
@@ -1299,9 +1392,13 @@ def validate_metadata(validator: SiteValidator) -> None:
                     validator.require(organization.get("logo") == f"{EXPECTED_ORIGIN}/assets/brand/bytecore-icon.png", "index.html metadata", "Organization logo must reference the canonical icon")
 
     for relative, expected in EXPECTED_CANONICALS.items():
-        page_social_url = home_social_url if relative == "index.html" else social_url
-        page_social_alt = home_social_alt if relative == "index.html" else social_alt
+        page_social_url = home_social_url if relative in STUDIO_PAGES else social_url
+        page_social_alt = home_social_alt if relative in STUDIO_PAGES else social_alt
         width, height = ("1731", "909")
+        if relative == "lantern-roads.html":
+            page_social_url = f"{EXPECTED_ORIGIN}/assets/hearthcross.webp"
+            page_social_alt = "A lantern hangs in the stone gate of Hearthcross above a sunlit valley."
+            width, height = ("1584", "992")
         inspector = validator.html.get(relative)
         if inspector:
             validator.require(inspector.canonicals == [expected], relative, f"canonical URL must be {expected}")
@@ -1483,7 +1580,7 @@ def validate_site(root: Path) -> list[str]:
     validate_javascript(validator)
     validate_demo_html_binding(validator, scenarios)
     validate_technology_page(validator, scenarios)
-    validate_entertainment_home(validator)
+    validate_studio(validator)
     validate_brand_identity(validator)
     validate_metadata(validator)
     validate_public_content(validator)
